@@ -1,0 +1,2699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FastScanner Pro — Ad-Free Document Scanner</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF for multi-page PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- PDF.js for importing existing PDFs as editable pages -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #000000;
+      color: #ffffff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior: none;
+      height: 100%;
+      width: 100%;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0a0a0a; }
+    ::-webkit-scrollbar-thumb { background: #333333; border-radius: 9999px; }
+
+    .app-blue { background-color: #007BFF; }
+    .app-blue-dark { background-color: #0062cc; }
+    .surface-dark { background-color: #121212; }
+    .popup-dark { background-color: #222222; }
+    .divider-dark { border-color: #242424; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .touch-none-el { touch-action: none; user-select: none; -webkit-user-select: none; }
+
+    .dragging-item {
+      opacity: 0.55;
+      outline: 2px solid #007BFF;
+      background-color: #1a2636 !important;
+    }
+    .drag-over-item {
+      border-top: 3px solid #00E676 !important;
+    }
+
+    @keyframes camFlash {
+      0% { opacity: 0.9; }
+      100% { opacity: 0; }
+    }
+    .camera-flash-anim {
+      animation: camFlash 0.35s ease-out forwards;
+    }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        position: fixed;
+        inset: 0;
+        background: #ffffff !important;
+        display: block !important;
+        z-index: 99999;
+      }
+      #print-area img {
+        width: 100%;
+        max-height: 100vh;
+        object-fit: contain;
+        page-break-after: always;
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body class="bg-black text-white overflow-hidden select-none">
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app" class="relative w-full h-full max-w-2xl mx-auto bg-black flex flex-col overflow-hidden shadow-2xl border-x border-[#1a1a1a]">
+
+    <!-- ==================== 1. HOME SCREEN (DOCUMENT LIST) ==================== -->
+    <section id="screen-home" class="flex flex-col w-full h-full">
+      <header class="app-blue text-white h-14 px-2 flex items-center justify-between shrink-0 shadow-md z-20">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="btn-drawer" class="p-2.5 rounded-full hover:bg-white/15 active:bg-white/25 transition" aria-label="Menu">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <h1 id="home-title" class="text-lg font-semibold tracking-tight truncate">FastScanner Pro</h1>
+        </div>
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button id="btn-home-idcopy" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 active:bg-white/30 text-xs font-semibold flex items-center gap-1 mr-1 transition" title="ID Card 2-Side on A4">
+            <span>🪪</span><span class="hidden sm:inline">ID Copy</span>
+          </button>
+          <button id="btn-search-toggle" class="p-2.5 rounded-full hover:bg-white/15 active:bg-white/25 transition" aria-label="Search">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
+          </button>
+          <div class="relative">
+            <button id="btn-home-menu" class="p-2.5 rounded-full hover:bg-white/15 active:bg-white/25 transition" aria-label="More Options">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+            </button>
+            <div id="menu-home" class="hidden absolute right-1 top-12 w-56 popup-dark rounded-lg shadow-2xl border border-[#333] py-1.5 z-50 text-sm">
+              <button data-action="home-import-gallery" class="w-full px-4 py-3 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                <span>Import From Gallery</span>
+              </button>
+              <button data-action="home-open-pdf" class="w-full px-4 py-3 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/></svg>
+                <span>Open PDF...</span>
+              </button>
+              <button data-action="home-merge-docs" class="w-full px-4 py-3 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                <span>Merge Documents</span>
+              </button>
+              <button data-action="home-toggle-reorder" class="w-full px-4 py-3 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+                <span id="label-home-reorder">Reorder Docs Mode</span>
+              </button>
+              <button data-action="home-paste-new" class="w-full px-4 py-3 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+                <span>Paste as New Doc</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="home-search-bar" class="hidden bg-[#121212] px-3 py-2 border-b divider-dark flex items-center gap-2 shrink-0">
+        <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
+        <input id="home-search-input" type="text" placeholder="Search documents..." class="w-full bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none" />
+        <button id="home-search-clear" class="text-xs text-gray-400 hover:text-white px-2 py-1">Clear</button>
+      </div>
+
+      <div id="home-reorder-banner" class="hidden bg-[#0b2a4a] text-blue-100 px-3 py-2 text-xs flex items-center justify-between border-b border-blue-800/60 shrink-0">
+        <span>Reorder Mode Active — Use ↑/↓ arrows or drag handle</span>
+        <button id="btn-home-reorder-done" class="bg-[#007BFF] text-white font-medium px-3 py-1 rounded-md">Done</button>
+      </div>
+
+      <main id="home-doc-list" class="flex-1 overflow-y-auto bg-black pb-28 divide-y divide-[#242424]"></main>
+
+      <div id="home-fab-container" class="absolute right-4 bottom-5 z-30 flex flex-col items-end gap-2.5">
+        <div id="home-fab-menu" class="hidden flex-col items-end gap-2 mb-1">
+          <button data-action="home-id-copy" class="flex items-center gap-2.5 bg-[#222222] hover:bg-[#2c2c2c] text-white pl-3.5 pr-3 py-2 rounded-full shadow-xl border border-[#333] text-xs font-medium">
+            <span>ID Copy (2-Side A4)</span>
+            <span class="w-8 h-8 rounded-full bg-amber-600/90 flex items-center justify-center text-sm">🪪</span>
+          </button>
+          <button data-action="home-open-pdf" class="flex items-center gap-2.5 bg-[#222222] hover:bg-[#2c2c2c] text-white pl-3.5 pr-3 py-2 rounded-full shadow-xl border border-[#333] text-xs font-medium">
+            <span>Import PDF</span>
+            <span class="w-8 h-8 rounded-full bg-red-600/90 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+            </span>
+          </button>
+          <button data-action="home-import-gallery" class="flex items-center gap-2.5 bg-[#222222] hover:bg-[#2c2c2c] text-white pl-3.5 pr-3 py-2 rounded-full shadow-xl border border-[#333] text-xs font-medium">
+            <span>Gallery Photos</span>
+            <span class="w-8 h-8 rounded-full bg-emerald-600/90 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            </span>
+          </button>
+          <button data-action="home-camera" class="flex items-center gap-2.5 bg-[#222222] hover:bg-[#2c2c2c] text-white pl-3.5 pr-3 py-2 rounded-full shadow-xl border border-[#333] text-xs font-medium">
+            <span>AI Live Camera</span>
+            <span class="w-8 h-8 rounded-full bg-[#007BFF] flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </span>
+          </button>
+        </div>
+        <button id="btn-home-fab" class="w-14 h-14 rounded-full app-blue hover:bg-[#0069d9] active:scale-95 text-white shadow-2xl flex items-center justify-center transition" aria-label="Scan or Add Document">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. DOCUMENT DETAIL VIEW ==================== -->
+    <section id="screen-detail" class="hidden flex-col w-full h-full">
+      <header class="app-blue text-white h-14 px-2 flex items-center justify-between shrink-0 shadow-md z-20">
+        <div class="flex items-center gap-1.5 min-w-0 flex-1">
+          <button id="btn-detail-back" class="p-2.5 rounded-full hover:bg-white/15 active:bg-white/25 transition" aria-label="Back">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button id="btn-detail-title" class="text-left min-w-0 flex-1 px-1 py-1 rounded hover:bg-white/10 transition">
+            <div id="detail-title" class="text-base font-semibold truncate">New Document(1)</div>
+            <div id="detail-subtitle" class="text-[11px] text-blue-100 leading-tight">0 pages</div>
+          </button>
+        </div>
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button id="btn-detail-pdf" class="p-2.5 rounded-full hover:bg-white/15 active:bg-white/25 transition" title="Export PDF">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6m0 6l-3-3m3 3l3-3"/></svg>
+          </button>
+          <button id="btn-detail-layout" class="p-2.5 rounded-full hover:bg-white/15 active:bg-white/25 transition" title="Toggle Grid/List View">
+            <svg id="icon-detail-layout" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </button>
+          <div class="relative">
+            <button id="btn-detail-menu" class="p-2.5 rounded-full hover:bg-white/15 active:bg-white/25 transition" aria-label="Document Menu">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+            </button>
+            <div id="menu-detail" class="hidden absolute right-1 top-12 w-60 popup-dark rounded-lg shadow-2xl border border-[#333] py-1.5 z-50 text-sm">
+              <button data-action="detail-import-gallery" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                <span>Import From Gallery</span>
+              </button>
+              <button data-action="detail-open-pdf" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+                <span>Open PDF...</span>
+              </button>
+              <button data-action="detail-save-gallery" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Save To Gallery</span>
+              </button>
+              <button data-action="detail-rename" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                <span>Rename Document</span>
+              </button>
+              <button data-action="detail-export-pdf" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+                <span>Export PDF (Quality)</span>
+              </button>
+              <div class="my-1 border-t border-[#333]"></div>
+              <button data-action="detail-copy" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                <span>Copy (All Pages)</span>
+              </button>
+              <button data-action="detail-paste" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+                <span>Paste (Top / Bottom)</span>
+              </button>
+              <button data-action="detail-print" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Print</span>
+              </button>
+              <button data-action="detail-select-mode" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+                <span>Edit / Select Pages</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="detail-select-banner" class="hidden bg-[#0b2a4a] px-3 py-2 flex items-center justify-between text-xs border-b border-blue-800/60 shrink-0">
+        <span id="detail-select-count" class="font-medium text-blue-100">0 selected</span>
+        <div class="flex items-center gap-2">
+          <button id="btn-detail-select-all" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-white">Select All</button>
+          <button id="btn-detail-select-cancel" class="px-2.5 py-1 rounded bg-[#007BFF] text-white font-medium">Done</button>
+        </div>
+      </div>
+
+      <main id="detail-pages-container" class="flex-1 overflow-y-auto bg-black pb-28"></main>
+
+      <div id="detail-select-bar" class="hidden bg-[#1a1a1a] border-t border-[#2e2e2e] px-2 py-2 grid grid-cols-5 gap-1 shrink-0 z-30">
+        <button data-action="sel-copy" class="flex flex-col items-center justify-center py-1.5 rounded-lg hover:bg-white/10 text-[11px] text-gray-200 gap-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          <span>Copy</span>
+        </button>
+        <button data-action="sel-rot90" class="flex flex-col items-center justify-center py-1.5 rounded-lg hover:bg-white/10 text-[11px] text-gray-200 gap-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-3-6.7L21 8"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 3v5h-5"/></svg>
+          <span>90°</span>
+        </button>
+        <button data-action="sel-rot180" class="flex flex-col items-center justify-center py-1.5 rounded-lg hover:bg-white/10 text-[11px] text-gray-200 gap-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+          <span>180°</span>
+        </button>
+        <button data-action="sel-extract" class="flex flex-col items-center justify-center py-1.5 rounded-lg hover:bg-white/10 text-[11px] text-blue-400 gap-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M12 18v-6m-3 3h6"/></svg>
+          <span>New PDF</span>
+        </button>
+        <button data-action="sel-delete" class="flex flex-col items-center justify-center py-1.5 rounded-lg hover:bg-white/10 text-[11px] text-red-400 gap-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+          <span>Delete</span>
+        </button>
+      </div>
+
+      <button id="btn-detail-fab" class="absolute right-4 bottom-5 w-14 h-14 rounded-full app-blue hover:bg-[#0069d9] active:scale-95 text-white shadow-2xl flex items-center justify-center transition z-30" aria-label="Add Page">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </section>
+
+    <!-- ==================== 3. SINGLE PAGE VIEWER ==================== -->
+    <section id="screen-viewer" class="hidden flex-col w-full h-full bg-black">
+      <header class="app-blue text-white h-14 px-2 flex items-center justify-between shrink-0 shadow-md z-20">
+        <div class="flex items-center gap-1.5">
+          <button id="btn-viewer-back" class="p-2.5 rounded-full hover:bg-white/15 active:bg-white/25 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <span id="viewer-counter" class="text-base font-semibold ml-1">1 / 1</span>
+        </div>
+        <div class="flex items-center gap-0.5">
+          <button id="btn-viewer-prev" class="p-2 rounded-full hover:bg-white/15 disabled:opacity-30" title="Previous Page">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button id="btn-viewer-next" class="p-2 rounded-full hover:bg-white/15 disabled:opacity-30" title="Next Page">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button id="btn-viewer-delete" class="p-2.5 rounded-full hover:bg-white/15" title="Delete Page">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+          </button>
+          <div class="relative">
+            <button id="btn-viewer-menu" class="p-2.5 rounded-full hover:bg-white/15">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+            </button>
+            <div id="menu-viewer" class="hidden absolute right-1 top-12 w-56 popup-dark rounded-lg shadow-2xl border border-[#333] py-1.5 z-50 text-sm">
+              <button data-action="viewer-ocr" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <span class="font-bold text-gray-300 w-5 text-center">TT</span><span>Text Recognize (OCR)</span>
+              </button>
+              <button data-action="viewer-crop" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 002 2h14"/><path d="M18 22V8a2 2 0 00-2-2H2"/></svg>
+                <span>Adjust Frame (Re-Crop)</span>
+              </button>
+              <button data-action="viewer-filter" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>
+                <span>Adjust Contrast (Filter)</span>
+              </button>
+              <button data-action="viewer-export-pdf" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+                <span>Export PDF</span>
+              </button>
+              <button data-action="viewer-save-jpg" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Save To Gallery (JPG)</span>
+              </button>
+              <div class="my-1 border-t border-[#333]"></div>
+              <button data-action="viewer-copy" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                <span>Copy</span>
+              </button>
+              <button data-action="viewer-paste" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+                <span>Paste</span>
+              </button>
+              <button data-action="viewer-print" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Print</span>
+              </button>
+              <div class="my-1 border-t border-[#333]"></div>
+              <button data-action="viewer-rot90r" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span>Rotate 90° Right</span>
+              </button>
+              <button data-action="viewer-rot90l" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                <span>Rotate 90° Left</span>
+              </button>
+              <button data-action="viewer-rot180" class="w-full px-4 py-2.5 text-left hover:bg-white/10 flex items-center gap-3">
+                <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+                <span>Rotate 180°</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="viewer-stage" class="flex-1 relative overflow-auto bg-black flex items-center justify-center p-2">
+        <img id="viewer-img" src="" alt="Scanned Page" class="max-w-full max-h-full object-contain transition-transform duration-150 cursor-zoom-in" />
+        <div class="absolute right-3 bottom-3 flex gap-1.5 bg-black/70 backdrop-blur px-2 py-1 rounded-full border border-white/15">
+          <button id="btn-viewer-zoom-out" class="w-7 h-7 rounded-full hover:bg-white/15 text-sm font-bold">−</button>
+          <span id="viewer-zoom-label" class="text-xs flex items-center px-1 text-gray-300">100%</span>
+          <button id="btn-viewer-zoom-in" class="w-7 h-7 rounded-full hover:bg-white/15 text-sm font-bold">+</button>
+        </div>
+      </div>
+
+      <footer class="bg-[#141414] border-t border-[#262626] px-1 py-1.5 grid grid-cols-6 gap-1 shrink-0">
+        <button data-action="viewer-crop" class="flex flex-col items-center justify-center py-1.5 rounded-lg hover:bg-white/10 text-[11px] text-gray-200 gap-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 002 2h14"/><path d="M18 22V8a2 2 0 00-2-2H2"/></svg>
+          <span>Crop</span>
+        </button>
+        <button data-action="viewer-filter" class="flex flex-col items-center justify-center py-1.5 rounded-lg hover:bg-white/10 text-[11px] text-gray-200 gap-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>
+          <span>Filter</span>
+        </button>
+        <button data-action="viewer-rot90r" class="flex flex-col items-center justify-center py-1.5 rounded-lg hover:bg-white/10 text-[11px] text-gray-200 gap-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span>90° R</span>
+        </button>
+        <button data-action="viewer-rot180" class="flex flex-col items-center justify-center py-1.5 rounded-lg hover:bg-white/10 text-[11px] text-gray-200 gap-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+          <span>180°</span>
+        </button>
+        <button data-action="viewer-copy" class="flex flex-col items-center justify-center py-1.5 rounded-lg hover:bg-white/10 text-[11px] text-gray-200 gap-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          <span>Copy</span>
+        </button>
+        <button data-action="viewer-paste" class="flex flex-col items-center justify-center py-1.5 rounded-lg hover:bg-white/10 text-[11px] text-blue-400 gap-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+          <span>Paste</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ==================== 4. ADJUST FRAME ==================== -->
+    <section id="screen-crop" class="hidden flex-col w-full h-full bg-black">
+      <header class="app-blue text-white h-14 px-2 flex items-center justify-between shrink-0 shadow-md z-20">
+        <div class="flex items-center gap-2">
+          <button id="btn-crop-cancel" class="p-2.5 rounded-full hover:bg-white/15">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <h2 id="crop-header-title" class="text-lg font-semibold">Adjust Frame</h2>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="btn-crop-autodetect" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold" title="Auto-Detect Page Border">AI Auto</button>
+          <button id="btn-crop-full" class="p-2.5 rounded-full hover:bg-white/15" title="Full Frame">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
+          </button>
+          <button id="btn-crop-apply" class="p-2.5 rounded-full hover:bg-white/15" title="Apply Crop">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="bg-[#121212] px-3 py-2 border-b divider-dark shrink-0">
+        <div class="grid grid-cols-2 bg-black p-1 rounded-xl border border-[#2a2a2a] gap-1">
+          <button id="btn-mode-perspective" class="py-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 bg-[#007BFF] text-white">
+            <span>⬠</span><span>Perspective (4-Corner)</span>
+          </button>
+          <button id="btn-mode-rect" class="py-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 text-gray-300 hover:bg-white/5">
+            <span>▭</span><span>Rectangular Crop</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="crop-container" class="flex-1 relative bg-black overflow-hidden flex items-center justify-center">
+        <canvas id="crop-canvas" class="touch-none-el block w-full h-full"></canvas>
+        <canvas id="crop-loupe" width="128" height="128" class="hidden absolute top-3 left-3 w-32 h-32 rounded-xl border-2 border-[#00E676] shadow-2xl bg-black pointer-events-none z-20"></canvas>
+      </div>
+
+      <footer class="bg-[#141414] border-t border-[#262626] px-2 py-2 grid grid-cols-4 gap-1.5 shrink-0">
+        <button id="btn-crop-rot-left" class="py-2 rounded-lg bg-[#1e1e1e] hover:bg-[#2a2a2a] text-xs font-medium text-gray-200 flex items-center justify-center gap-1">
+          <span>↺</span><span>90° Left</span>
+        </button>
+        <button id="btn-crop-rot-right" class="py-2 rounded-lg bg-[#1e1e1e] hover:bg-[#2a2a2a] text-xs font-medium text-gray-200 flex items-center justify-center gap-1">
+          <span>↻</span><span>90° Right</span>
+        </button>
+        <button id="btn-crop-rot-180" class="py-2 rounded-lg bg-[#1e1e1e] hover:bg-[#2a2a2a] text-xs font-medium text-gray-200 flex items-center justify-center gap-1">
+          <span>⇅</span><span>180°</span>
+        </button>
+        <button id="btn-crop-full-2" class="py-2 rounded-lg bg-[#1e1e1e] hover:bg-[#2a2a2a] text-xs font-medium text-emerald-400 flex items-center justify-center gap-1">
+          <span>⛶</span><span>Full</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ==================== 6. AI LIVE CAMERA CAPTURE SCREEN ==================== -->
+    <section id="screen-camera" class="hidden flex-col w-full h-full bg-black relative">
+      <header class="bg-black/90 text-white h-14 px-2 flex items-center justify-between shrink-0 z-20 border-b border-white/10">
+        <button id="btn-camera-close" class="p-2.5 rounded-full hover:bg-white/15" aria-label="Close Camera">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+
+        <div class="flex items-center bg-[#1c1c1c] p-1 rounded-full border border-white/10 text-xs font-semibold">
+          <button id="btn-cam-mode-a4" class="px-3 py-1.5 rounded-full bg-[#007BFF] text-white transition">A4 Document</button>
+          <button id="btn-cam-mode-id" class="px-3 py-1.5 rounded-full text-gray-300 hover:text-white transition">🪪 ID Card</button>
+        </div>
+
+        <button id="btn-camera-torch" class="p-2.5 rounded-full hover:bg-white/15 text-gray-200" title="Toggle Flash/Torch">
+          <svg id="icon-torch-off" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/><line x1="3" y1="3" x2="21" y2="21" stroke-width="2.2"/></svg>
+          <svg id="icon-torch-on" class="hidden w-6 h-6 text-yellow-400" fill="currentColor" viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        </button>
+      </header>
+
+      <div class="flex-1 relative bg-black flex items-center justify-center overflow-hidden">
+        <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <canvas id="camera-overlay" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
+
+        <div id="camera-status-pill" class="absolute top-4 left-1/2 -translate-x-1/2 z-20 bg-black/75 backdrop-blur-md text-white text-sm font-medium px-5 py-2 rounded-full border border-white/15 shadow-xl whitespace-nowrap">
+          Looking for page...
+        </div>
+
+        <div id="camera-id-badge" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-20 bg-[#007BFF]/90 text-white text-xs font-semibold px-3.5 py-1 rounded-full shadow-lg">
+          Step 1/2: Front Side (आगे का हिस्सा)
+        </div>
+
+        <div id="camera-flash" class="hidden absolute inset-0 bg-white pointer-events-none z-30"></div>
+
+        <div id="camera-fallback" class="hidden absolute inset-0 bg-black/92 flex flex-col items-center justify-center p-6 text-center gap-4 z-30">
+          <svg class="w-14 h-14 text-gray-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <p id="camera-fallback-msg" class="text-sm text-gray-300 max-w-xs">Live camera unavailable here. Tap below to capture with native camera or pick from gallery.</p>
+          <button id="btn-camera-native" class="px-5 py-3 rounded-xl app-blue text-white font-semibold text-sm shadow-lg">Open Native Camera / Gallery</button>
+        </div>
+      </div>
+
+      <div class="bg-[#0b0b0b] pt-4 pb-5 px-6 flex flex-col items-center gap-4 shrink-0 border-t border-white/10 z-20">
+        <div class="w-full flex items-center justify-between max-w-xs">
+          <button id="btn-camera-upload" class="w-12 h-12 rounded-full border-2 border-white/75 hover:bg-white/15 flex items-center justify-center text-white transition" title="Import from Gallery">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          </button>
+
+          <div class="relative w-20 h-20 flex items-center justify-center">
+            <svg class="absolute inset-0 w-20 h-20 -rotate-90 pointer-events-none" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="4"/>
+              <circle id="shutter-progress-ring" cx="40" cy="40" r="36" fill="none" stroke="#1a73e8" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2"/>
+            </svg>
+            <button id="btn-camera-shutter" class="w-16 h-16 rounded-full bg-white active:scale-90 transition shadow-2xl border-4 border-black" aria-label="Capture"></button>
+          </div>
+
+          <button id="btn-camera-autocrop" class="w-12 h-12 rounded-full border border-white/25 bg-[#1c1c1c] text-[10px] font-semibold text-gray-200 flex flex-col items-center justify-center leading-tight" title="Auto-open crop after scan">
+            <span>Crop</span>
+            <span id="label-autocrop-state" class="text-[#00E676]">Ask</span>
+          </button>
+        </div>
+
+        <div class="flex items-center bg-[#232323] p-1 rounded-full border border-white/10 text-xs font-semibold">
+          <button id="btn-cap-manual" class="px-5 py-2 rounded-full text-gray-300 transition">Manual</button>
+          <button id="btn-cap-auto" class="px-5 py-2 rounded-full bg-white text-black shadow transition">Auto capture</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. ID COPY A4 STUDIO SCREEN ==================== -->
+    <section id="screen-idstudio" class="hidden flex-col w-full h-full bg-black">
+      <header class="app-blue text-white h-14 px-2 flex items-center justify-between shrink-0 shadow-md z-20">
+        <div class="flex items-center gap-2">
+          <button id="btn-id-back" class="p-2.5 rounded-full hover:bg-white/15">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div>
+            <h2 class="text-base font-semibold leading-tight">ID Copy — A4 Studio</h2>
+            <p class="text-[11px] text-blue-100 leading-tight">Front &amp; Back on 1 A4 Sheet</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="btn-id-print" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold">Print A4</button>
+          <button id="btn-id-save" class="px-3 py-1.5 rounded-lg bg-[#00E676] text-black hover:bg-[#00c864] text-xs font-bold">Save PDF</button>
+        </div>
+      </header>
+
+      <div class="flex-1 bg-[#0d0d0d] flex items-center justify-center p-3 overflow-hidden relative">
+        <canvas id="id-a4-canvas" class="max-w-full max-h-full object-contain rounded shadow-2xl border border-[#333] bg-white"></canvas>
+      </div>
+
+      <div class="bg-[#141414] border-t border-[#262626] p-3 space-y-2.5 shrink-0 max-h-[46vh] overflow-y-auto">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-[#1d1d1d] rounded-xl p-2 border border-[#2c2c2c] flex items-center justify-between gap-1">
+            <span class="text-[11px] font-semibold text-blue-300">Front</span>
+            <div class="flex gap-1">
+              <button id="btn-id-rot-front" class="px-2 py-1 rounded bg-[#2a2a2a] hover:bg-[#363636] text-[11px]">↻ 90°</button>
+              <button id="btn-id-retake-front" class="px-2 py-1 rounded bg-[#007BFF]/25 text-blue-300 hover:bg-[#007BFF]/40 text-[11px]">Retake</button>
+            </div>
+          </div>
+          <div class="bg-[#1d1d1d] rounded-xl p-2 border border-[#2c2c2c] flex items-center justify-between gap-1">
+            <span class="text-[11px] font-semibold text-emerald-300">Back</span>
+            <div class="flex gap-1">
+              <button id="btn-id-rot-back" class="px-2 py-1 rounded bg-[#2a2a2a] hover:bg-[#363636] text-[11px]">↻ 90°</button>
+              <button id="btn-id-retake-back" class="px-2 py-1 rounded bg-emerald-600/25 text-emerald-300 hover:bg-emerald-600/40 text-[11px]">Retake</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex bg-black p-1 rounded-lg border border-[#2c2c2c] text-xs font-semibold flex-1">
+            <button id="btn-id-layout-tb" class="flex-1 py-1.5 rounded bg-[#007BFF] text-white">ऊपर-नीचे (Top-Bot)</button>
+            <button id="btn-id-layout-lr" class="flex-1 py-1.5 rounded text-gray-400">आस-पास (Side)</button>
+          </div>
+          <label class="flex items-center gap-1.5 text-xs text-gray-300 px-2 py-1.5 bg-[#1d1d1d] rounded-lg border border-[#2c2c2c] cursor-pointer">
+            <input id="chk-id-border" type="checkbox" checked class="accent-[#007BFF]" />
+            <span>Border</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-[11px] text-gray-300">
+          <div>
+            <div class="flex justify-between"><span>Size</span><span id="val-id-size">78%</span></div>
+            <input id="slider-id-size" type="range" min="55" max="96" value="78" class="w-full accent-[#007BFF]" />
+          </div>
+          <div>
+            <div class="flex justify-between"><span>Gap</span><span id="val-id-gap">70</span></div>
+            <input id="slider-id-gap" type="range" min="20" max="220" value="70" class="w-full accent-[#007BFF]" />
+          </div>
+          <div>
+            <div class="flex justify-between"><span>Top</span><span id="val-id-top">120</span></div>
+            <input id="slider-id-top" type="range" min="40" max="380" value="120" class="w-full accent-[#007BFF]" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+          <button data-id-filter="ORIGINAL" class="id-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[#007BFF] text-white">ORIGINAL</button>
+          <button data-id-filter="MAGIC" class="id-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[#222] text-gray-300">MAGIC</button>
+          <button data-id-filter="COLOR2" class="id-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[#222] text-gray-300">COLOR2</button>
+          <button data-id-filter="BW2" class="id-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[#222] text-gray-300">B&amp;W2</button>
+          <button data-id-filter="GRAY" class="id-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[#222] text-gray-300">GRAY</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. ADJUST CONTRAST / FILTERS SCREEN ==================== -->
+    <section id="screen-filter" class="hidden flex-col w-full h-full bg-black">
+      <header class="app-blue text-white h-14 px-2 flex items-center justify-between shrink-0 shadow-md z-20">
+        <div class="flex items-center gap-2">
+          <button id="btn-filter-back" class="p-2.5 rounded-full hover:bg-white/15">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <h2 class="text-lg font-semibold">Adjust Contrast</h2>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="btn-filter-rot90" class="px-2.5 py-1.5 rounded-lg hover:bg-white/15 text-xs font-semibold" title="Rotate 90°">↻ 90°</button>
+          <button id="btn-filter-rot180" class="px-2.5 py-1.5 rounded-lg hover:bg-white/15 text-xs font-semibold" title="Rotate 180°">180°</button>
+          <button id="btn-filter-save" class="p-2.5 rounded-full hover:bg-white/15" title="Save Page">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="flex-1 bg-black flex items-center justify-center p-3 overflow-hidden relative">
+        <canvas id="filter-canvas" class="max-w-full max-h-full object-contain rounded shadow-lg"></canvas>
+      </div>
+
+      <div id="filter-finetune-panel" class="hidden bg-[#141414] border-t border-[#262626] px-4 py-2.5 space-y-2 text-xs shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="w-20 text-gray-400">Brightness</span>
+          <input id="slider-brightness" type="range" min="-60" max="60" value="0" class="flex-1 accent-[#007BFF]" />
+          <span id="val-brightness" class="w-8 text-right text-gray-300">0</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="w-20 text-gray-400">Contrast</span>
+          <input id="slider-contrast" type="range" min="-50" max="80" value="0" class="flex-1 accent-[#007BFF]" />
+          <span id="val-contrast" class="w-8 text-right text-gray-300">0</span>
+        </div>
+      </div>
+
+      <div class="bg-black px-4 py-3 flex items-center justify-center gap-3.5 shrink-0">
+        <button data-intensity="1" class="intensity-swatch w-10 h-10 rounded-lg bg-[#3a3a3a] border-2 border-transparent transition"></button>
+        <button data-intensity="2" class="intensity-swatch w-10 h-10 rounded-lg bg-[#666666] border-2 border-transparent transition"></button>
+        <button data-intensity="3" class="intensity-swatch w-10 h-10 rounded-lg bg-[#969696] border-2 border-transparent transition"></button>
+        <button data-intensity="4" class="intensity-swatch w-10 h-10 rounded-lg bg-[#cccccc] border-2 border-transparent transition"></button>
+        <button data-intensity="5" class="intensity-swatch w-10 h-10 rounded-lg bg-[#ffffff] border-2 border-transparent transition"></button>
+        <button id="btn-filter-finetune" class="ml-1 px-2.5 py-2 rounded-lg bg-[#1d1d1d] hover:bg-[#2a2a2a] text-[11px] text-gray-300 border border-[#333]" title="Fine-Tune">
+          Tune
+        </button>
+      </div>
+
+      <div class="app-blue text-white flex items-center overflow-x-auto no-scrollbar shrink-0">
+        <button data-filter="PHOTO" class="filter-tab flex-1 min-w-[74px] py-3.5 text-xs font-bold tracking-wide text-center border-b-4 border-transparent opacity-80">PHOTO</button>
+        <button data-filter="MAGIC" class="filter-tab flex-1 min-w-[74px] py-3.5 text-xs font-bold tracking-wide text-center border-b-4 border-transparent opacity-80">MAGIC</button>
+        <button data-filter="BW2" class="filter-tab flex-1 min-w-[74px] py-3.5 text-xs font-bold tracking-wide text-center border-b-4 border-transparent opacity-80">B&amp;W2</button>
+        <button data-filter="COLOR2" class="filter-tab flex-1 min-w-[74px] py-3.5 text-xs font-bold tracking-wide text-center border-b-4 border-transparent opacity-80">COLOR2</button>
+        <button data-filter="GRAY" class="filter-tab flex-1 min-w-[74px] py-3.5 text-xs font-bold tracking-wide text-center border-b-4 border-transparent opacity-80">GRAY</button>
+        <button data-filter="ORIGINAL" class="filter-tab flex-1 min-w-[80px] py-3.5 text-xs font-bold tracking-wide text-center border-b-4 border-transparent opacity-80">ORIGINAL</button>
+      </div>
+    </section>
+
+    <!-- ==================== FLOATING CLIPBOARD BANNER ==================== -->
+    <div id="clipboard-banner" class="hidden absolute left-3 bottom-5 z-20 bg-[#0d2d52] border border-[#007BFF]/70 text-blue-100 pl-3 pr-2 py-2 rounded-full shadow-2xl flex items-center gap-2 text-xs max-w-[70%]">
+      <svg class="w-4 h-4 text-[#007BFF] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+      <span id="clipboard-banner-text" class="truncate font-medium">Clipboard: 0 pages</span>
+      <button id="btn-clipboard-clear" class="p-1 rounded-full hover:bg-white/15 text-blue-200" title="Clear Clipboard">✕</button>
+    </div>
+
+    <!-- ==================== SLIDE-OUT NAVIGATION DRAWER ==================== -->
+    <div id="drawer-backdrop" class="hidden fixed inset-0 bg-black/70 z-50 flex">
+      <aside class="w-72 max-w-[82vw] h-full bg-[#141414] border-r border-[#262626] flex flex-col shadow-2xl">
+        <div class="app-blue p-5 text-white">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center font-bold text-lg">FS</div>
+            <div>
+              <div class="font-bold text-base">FastScanner Pro</div>
+              <div class="text-xs text-blue-100">100% Ad-Free • Offline Ready</div>
+            </div>
+          </div>
+        </div>
+        <div class="flex-1 overflow-y-auto py-2 text-sm">
+          <div class="px-4 py-2 text-[11px] uppercase tracking-wider text-gray-500 font-semibold">Storage Stats</div>
+          <div id="drawer-stats" class="mx-4 mb-3 p-3 rounded-xl bg-[#1d1d1d] border border-[#2a2a2a] text-xs text-gray-300 space-y-1">
+            <div>Documents: <strong id="stat-docs" class="text-white">0</strong></div>
+            <div>Total Pages: <strong id="stat-pages" class="text-white">0</strong></div>
+            <div>Storage Engine: <strong id="stat-engine" class="text-emerald-400">IndexedDB</strong></div>
+          </div>
+          <button data-action="drawer-merge" class="w-full px-4 py-3 text-left hover:bg-white/10 flex items-center gap-3">
+            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            <span>Merge Multiple PDFs</span>
+          </button>
+          <button data-action="drawer-load-samples" class="w-full px-4 py-3 text-left hover:bg-white/10 flex items-center gap-3">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+            <span>Load Sample Demo Docs</span>
+          </button>
+          <button data-action="drawer-clear-all" class="w-full px-4 py-3 text-left hover:bg-white/10 flex items-center gap-3 text-red-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+            <span>Clear All Documents</span>
+          </button>
+        </div>
+        <div class="p-4 border-t border-[#242424] text-[11px] text-gray-500">
+          All scans stay locally on your device. Zero ads, zero tracking.
+        </div>
+      </aside>
+      <div id="drawer-close-area" class="flex-1"></div>
+    </div>
+
+    <!-- ==================== SMART PASTE MODAL ==================== -->
+    <div id="modal-paste" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+      <div class="w-full max-w-sm popup-dark rounded-2xl border border-[#363636] shadow-2xl overflow-hidden">
+        <div class="app-blue px-4 py-3.5 text-white">
+          <h3 class="font-bold text-base">पेस्ट कहाँ करें? (Where to Paste?)</h3>
+          <p id="modal-paste-subtitle" class="text-xs text-blue-100 mt-0.5">3 page(s) ready to insert</p>
+        </div>
+        <div class="p-4 space-y-2.5">
+          <button id="btn-paste-top" class="w-full p-3.5 rounded-xl bg-[#2a2a2a] hover:bg-[#333] active:bg-[#007BFF] border border-[#3d3d3d] text-left flex items-center gap-3 transition">
+            <span class="text-xl">⬆️</span>
+            <div>
+              <div class="font-semibold text-sm text-white">Top (सबसे ऊपर रखें)</div>
+              <div class="text-[11px] text-gray-400">Page 1 पर रखें, पुराने पेज इसके नीचे चले जाएंगे</div>
+            </div>
+          </button>
+          <button id="btn-paste-bottom" class="w-full p-3.5 rounded-xl bg-[#2a2a2a] hover:bg-[#333] active:bg-[#007BFF] border border-[#3d3d3d] text-left flex items-center gap-3 transition">
+            <span class="text-xl">⬇️</span>
+            <div>
+              <div class="font-semibold text-sm text-white">Bottom (सबसे नीचे रखें)</div>
+              <div class="text-[11px] text-gray-400">लास्ट पेज के नीचे जोड़ें</div>
+            </div>
+          </button>
+          <div class="p-3 rounded-xl bg-[#1a1a1a] border border-[#333] space-y-2">
+            <div class="text-xs font-medium text-gray-300">📍 Specific Position (किसी पेज के बाद)</div>
+            <div class="flex items-center gap-2">
+              <select id="paste-after-select" class="flex-1 bg-[#2a2a2a] text-white text-xs rounded-lg px-2.5 py-2 border border-[#444] focus:outline-none"></select>
+              <button id="btn-paste-pos" class="px-3.5 py-2 rounded-lg app-blue text-white text-xs font-semibold">Insert</button>
+            </div>
+          </div>
+          <button id="btn-paste-cancel" class="w-full py-2.5 rounded-xl text-xs font-medium text-gray-400 hover:text-white">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== EXPORT PDF MODAL ==================== -->
+    <div id="modal-export-pdf" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+      <div class="w-full max-w-sm popup-dark rounded-2xl border border-[#363636] shadow-2xl overflow-hidden">
+        <div class="app-blue px-4 py-3.5 text-white font-bold text-base">Export PDF</div>
+        <div class="p-4 space-y-3.5 text-sm">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">File Name</label>
+            <input id="export-filename" type="text" class="w-full bg-[#161616] border border-[#3a3a3a] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#007BFF]" />
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Quality / Compression</label>
+            <select id="export-quality" class="w-full bg-[#161616] border border-[#3a3a3a] rounded-lg px-3 py-2 text-white focus:outline-none">
+              <option value="0.55">Compact (Small KB — Fast Share)</option>
+              <option value="0.75" selected>Standard (Balanced Quality)</option>
+              <option value="0.90">High Quality</option>
+              <option value="0.98">HD (Maximum Clarity)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Page Size</label>
+            <select id="export-pagesize" class="w-full bg-[#161616] border border-[#3a3a3a] rounded-lg px-3 py-2 text-white focus:outline-none">
+              <option value="a4" selected>A4 Fit (Recommended for Print)</option>
+              <option value="original">Original Image Size</option>
+            </select>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button id="btn-export-cancel" class="px-4 py-2 rounded-lg text-gray-300 hover:bg-white/10 text-xs font-medium">Cancel</button>
+            <button id="btn-export-confirm" class="px-5 py-2 rounded-lg app-blue text-white font-semibold text-xs">Download PDF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MERGE DOCUMENTS MODAL ==================== -->
+    <div id="modal-merge" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+      <div class="w-full max-w-sm popup-dark rounded-2xl border border-[#363636] shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
+        <div class="app-blue px-4 py-3.5 text-white">
+          <div class="font-bold text-base">Merge Multiple Documents</div>
+          <div class="text-xs text-blue-100">Select 2+ documents to combine into one PDF</div>
+        </div>
+        <div id="merge-doc-list" class="p-3 overflow-y-auto space-y-2 flex-1"></div>
+        <div class="p-3 border-t border-[#333] space-y-2">
+          <input id="merge-new-name" type="text" placeholder="Merged Document Name" class="w-full bg-[#161616] border border-[#3a3a3a] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#007BFF]" />
+          <div class="flex justify-end gap-2">
+            <button id="btn-merge-cancel" class="px-4 py-2 rounded-lg text-gray-300 hover:bg-white/10 text-xs">Cancel</button>
+            <button id="btn-merge-confirm" class="px-4 py-2 rounded-lg app-blue text-white font-semibold text-xs">Merge Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ADD PAGE BOTTOM SHEET ==================== -->
+    <div id="modal-add-page" class="hidden fixed inset-0 bg-black/70 z-50 flex items-end justify-center">
+      <div class="w-full max-w-2xl popup-dark rounded-t-2xl border-t border-[#363636] p-4 pb-6 space-y-2">
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider px-1 mb-2">Add Pages To Document</div>
+        <button data-action="sheet-camera" class="w-full p-3.5 rounded-xl bg-[#2a2a2a] hover:bg-[#333] flex items-center gap-3 text-sm font-medium">
+          <span class="w-9 h-9 rounded-full bg-[#007BFF] flex items-center justify-center">📷</span>
+          <span>AI Live Camera Scan (Auto-Detect)</span>
+        </button>
+        <button data-action="sheet-idcopy" class="w-full p-3.5 rounded-xl bg-[#2a2a2a] hover:bg-[#333] flex items-center gap-3 text-sm font-medium">
+          <span class="w-9 h-9 rounded-full bg-amber-600 flex items-center justify-center">🪪</span>
+          <span>ID Copy (Front &amp; Back on 1 A4 Page)</span>
+        </button>
+        <button data-action="sheet-gallery" class="w-full p-3.5 rounded-xl bg-[#2a2a2a] hover:bg-[#333] flex items-center gap-3 text-sm font-medium">
+          <span class="w-9 h-9 rounded-full bg-emerald-600 flex items-center justify-center">🖼️</span>
+          <span>Import From Gallery (Multi-select)</span>
+        </button>
+        <button data-action="sheet-pdf" class="w-full p-3.5 rounded-xl bg-[#2a2a2a] hover:bg-[#333] flex items-center gap-3 text-sm font-medium">
+          <span class="w-9 h-9 rounded-full bg-red-600 flex items-center justify-center">📄</span>
+          <span>Import PDF Pages (Top / Bottom)</span>
+        </button>
+        <button data-action="sheet-paste" class="w-full p-3.5 rounded-xl bg-[#2a2a2a] hover:bg-[#333] flex items-center gap-3 text-sm font-medium">
+          <span class="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center">📋</span>
+          <span>Paste From Clipboard</span>
+        </button>
+        <button id="btn-sheet-close" class="w-full py-2.5 text-xs text-gray-400 hover:text-white">Cancel</button>
+      </div>
+    </div>
+
+    <!-- ==================== OCR MODAL ==================== -->
+    <div id="modal-ocr" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+      <div class="w-full max-w-md popup-dark rounded-2xl border border-[#363636] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+        <div class="app-blue px-4 py-3 text-white flex items-center justify-between">
+          <span class="font-bold text-base">Text Recognize (OCR)</span>
+          <select id="ocr-lang" class="bg-black/25 text-white text-xs rounded px-2 py-1 border border-white/25">
+            <option value="eng">English</option>
+            <option value="hin">Hindi (हिन्दी)</option>
+            <option value="eng+hin">English + Hindi</option>
+          </select>
+        </div>
+        <div class="p-4 flex-1 flex flex-col gap-3 overflow-hidden">
+          <div id="ocr-status" class="text-xs text-blue-300">Ready to extract text from this page.</div>
+          <textarea id="ocr-output" rows="8" placeholder="Extracted text will appear here..." class="w-full flex-1 bg-[#141414] border border-[#333] rounded-xl p-3 text-xs text-gray-100 focus:outline-none focus:border-[#007BFF] resize-none"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <button id="btn-ocr-run" class="px-4 py-2 rounded-lg app-blue text-white text-xs font-semibold">Run OCR</button>
+            <div class="flex gap-2">
+              <button id="btn-ocr-copy" class="px-3.5 py-2 rounded-lg bg-[#2e2e2e] hover:bg-[#3a3a3a] text-white text-xs">Copy Text</button>
+              <button id="btn-ocr-close" class="px-3.5 py-2 rounded-lg text-gray-400 hover:text-white text-xs">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== GENERIC DIALOG ==================== -->
+    <div id="modal-dialog" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+      <div class="w-full max-w-xs popup-dark rounded-2xl border border-[#363636] shadow-2xl overflow-hidden">
+        <div id="dialog-title" class="px-4 pt-4 pb-2 font-bold text-base text-white">Confirm</div>
+        <div class="px-4 pb-4 space-y-3">
+          <p id="dialog-msg" class="text-xs text-gray-300"></p>
+          <input id="dialog-input" type="text" class="hidden w-full bg-[#161616] border border-[#3a3a3a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#007BFF]" />
+          <div class="flex justify-end gap-2 pt-1">
+            <button id="dialog-cancel" class="px-3.5 py-2 rounded-lg text-xs text-gray-400 hover:bg-white/10">Cancel</button>
+            <button id="dialog-ok" class="px-4 py-2 rounded-lg app-blue text-white text-xs font-semibold">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading-overlay" class="hidden fixed inset-0 bg-black/80 z-[60] flex flex-col items-center justify-center gap-3">
+      <div class="w-10 h-10 border-4 border-[#007BFF] border-t-transparent rounded-full animate-spin"></div>
+      <div id="loading-text" class="text-sm font-medium text-gray-200">Processing...</div>
+    </div>
+
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] bg-[#222222] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl border border-[#3a3a3a] whitespace-nowrap"></div>
+
+    <input id="input-gallery" type="file" accept="image/*" multiple class="hidden" />
+    <input id="input-camera-native" type="file" accept="image/*" capture="environment" class="hidden" />
+    <input id="input-pdf" type="file" accept="application/pdf" class="hidden" />
+  </div>
+
+  <div id="print-area" class="hidden"></div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const DB = (() => {
+      const DB_NAME = 'FastScannerProDB_v1';
+      const STORE = 'documents';
+      let dbInstance = null;
+      let useMemory = false;
+      const memStore = new Map();
+
+      async function init() {
+        if (!window.indexedDB) { useMemory = true; return; }
+        return new Promise((resolve) => {
+          try {
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(STORE)) {
+                db.createObjectStore(STORE, { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = (e) => { dbInstance = e.target.result; resolve(); };
+            req.onerror = () => { useMemory = true; resolve(); };
+          } catch (err) {
+            useMemory = true;
+            resolve();
+          }
+        });
+      }
+
+      async function getAll() {
+        if (useMemory || !dbInstance) {
+          return Array.from(memStore.values()).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        }
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(STORE, 'readonly');
+          const req = tx.objectStore(STORE).getAll();
+          req.onsuccess = () => resolve((req.result || []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)));
+          req.onerror = () => resolve([]);
+        });
+      }
+
+      async function put(doc) {
+        if (useMemory || !dbInstance) { memStore.set(doc.id, doc); return; }
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).put(doc);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => { memStore.set(doc.id, doc); resolve(); };
+        });
+      }
+
+      async function del(id) {
+        if (useMemory || !dbInstance) { memStore.delete(id); return; }
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+
+      async function clear() {
+        if (useMemory || !dbInstance) { memStore.clear(); return; }
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+
+      return { init, getAll, put, del, clear, isMemory: () => useMemory };
+    })();
+
+    const state = {
+      docs: [],
+      currentScreen: 'home',
+      currentDocId: null,
+      currentPageIndex: 0,
+      homeSearch: '',
+      homeReorderMode: false,
+      detailGridMode: false,
+      detailSelectMode: false,
+      selectedPageIds: new Set(),
+      clipboard: [],
+      importTarget: 'new',
+      cameraStream: null,
+      cameraGrid: true,
+      camera: {
+        mode: 'a4',
+        autoCapture: true,
+        autoSkipCrop: false,
+        torchOn: false,
+        rafId: null,
+        lastDetectTs: 0,
+        smoothedQuad: null,
+        steadyStartTs: 0,
+        prevQuad: null,
+        capturedCooldown: 0,
+      },
+      idStudio: {
+        active: false,
+        step: 'front',
+        targetDocId: null,
+        frontUrl: '',
+        backUrl: '',
+        frontImg: null,
+        backImg: null,
+        layout: 'tb',
+        sizePct: 78,
+        gap: 70,
+        topMargin: 120,
+        border: true,
+        filter: 'ORIGINAL',
+      },
+      viewerZoom: 1,
+      crop: {
+        mode: 'perspective',
+        img: null,
+        rawDataUrl: '',
+        pageId: null,
+        insertToDocId: null,
+        scale: 1,
+        offsetX: 0,
+        offsetY: 0,
+        corners: [],
+        dragging: null,
+      },
+      filter: {
+        img: null,
+        croppedDataUrl: '',
+        rawDataUrl: '',
+        cropMode: 'perspective',
+        corners: null,
+        pageId: null,
+        insertToDocId: null,
+        mode: 'MAGIC',
+        intensity: 3,
+        brightness: 0,
+        contrast: 0,
+      },
+      pasteCallback: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const uid = () => 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+
+    function formatDate(ts) {
+      const d = new Date(ts);
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}, ${hh}:${mm}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function showLoading(text = 'Processing...') {
+      $('loading-text').textContent = text;
+      $('loading-overlay').classList.remove('hidden');
+    }
+    function hideLoading() {
+      $('loading-overlay').classList.add('hidden');
+    }
+
+    function closeAllMenus() {
+      document.querySelectorAll('#menu-home, #menu-detail, #menu-viewer, .doc-item-menu').forEach(m => m.classList.add('hidden'));
+      $('home-fab-menu').classList.add('hidden');
+      $('home-fab-menu').classList.remove('flex');
+    }
+
+    function getCurrentDoc() {
+      return state.docs.find(d => d.id === state.currentDocId) || null;
+    }
+
+    function nextDocName() {
+      let n = state.docs.length + 1;
+      while (state.docs.some(d => d.name === `New Document(${n})`)) n++;
+      return `New Document(${n})`;
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function clonePage(p) {
+      return { ...JSON.parse(JSON.stringify(p)), id: uid() };
+    }
+
+    function openDialog({ title, message, showInput = false, defaultValue = '', okText = 'OK' }) {
+      return new Promise((resolve) => {
+        $('dialog-title').textContent = title;
+        $('dialog-msg').textContent = message || '';
+        const inp = $('dialog-input');
+        if (showInput) {
+          inp.classList.remove('hidden');
+          inp.value = defaultValue;
+          setTimeout(() => { inp.focus(); inp.select(); }, 50);
+        } else {
+          inp.classList.add('hidden');
+        }
+        $('dialog-ok').textContent = okText;
+        $('modal-dialog').classList.remove('hidden');
+
+        const cleanup = (val) => {
+          $('modal-dialog').classList.add('hidden');
+          $('dialog-ok').onclick = null;
+          $('dialog-cancel').onclick = null;
+          resolve(val);
+        };
+        $('dialog-ok').onclick = () => cleanup(showInput ? inp.value.trim() : true);
+        $('dialog-cancel').onclick = () => cleanup(null);
+      });
+    }
+
+    function createSamplePageCanvas(title, subtitle, lines, stampText, accent = '#1e40af') {
+      const c = document.createElement('canvas');
+      c.width = 720; c.height = 1020;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#faf9f5';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 4;
+      ctx.strokeRect(36, 36, c.width - 72, c.height - 72);
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(46, 46, c.width - 92, c.height - 92);
+      ctx.fillStyle = accent;
+      ctx.fillRect(66, 72, c.width - 132, 6);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 30px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(title, c.width / 2, 128);
+      ctx.fillStyle = '#475569'; ctx.font = '600 18px Inter, sans-serif';
+      ctx.fillText(subtitle, c.width / 2, 162);
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(80, 186); ctx.lineTo(c.width - 80, 186); ctx.stroke();
+      ctx.textAlign = 'left'; ctx.fillStyle = '#1e293b'; ctx.font = '19px Inter, sans-serif';
+      let y = 240;
+      lines.forEach((line) => { ctx.fillText(line, 84, y); y += 42; });
+      ctx.save(); ctx.translate(540, 820); ctx.rotate(-0.18);
+      ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#1d4ed8'; ctx.font = 'bold 16px Inter, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(stampText, 0, -4); ctx.font = '13px Inter, sans-serif'; ctx.fillText('VERIFIED', 0, 18);
+      ctx.restore();
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(84, 860); ctx.lineTo(290, 860); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.font = '15px Inter, sans-serif';
+      ctx.fillText('Authorized Signature', 84, 886);
+      return c.toDataURL('image/jpeg', 0.88);
+    }
+
+    async function seedSampleDocs() {
+      const now = Date.now();
+      const makePage = (dataUrl) => ({
+        id: uid(), originalDataUrl: dataUrl, croppedDataUrl: dataUrl, finalDataUrl: dataUrl,
+        cropMode: 'perspective', corners: null, filter: 'ORIGINAL', intensity: 3, brightness: 0, contrast: 0,
+      });
+
+      const doc2 = {
+        id: uid(), name: 'New Document(2)', createdAt: now - 1000 * 60 * 15, updatedAt: now - 1000 * 60 * 15, order: 0,
+        pages: [
+          makePage(createSamplePageCanvas('APPLICATION CERTIFICATE', 'Ref No: FS-2026/PAT/0841', [
+            'Applicant Name: Rajesh Kumar Sharma', 'Date of Issue: December 31, 2026', 'Location: Patna, Bihar, India', '',
+            'This is to certify that the above document', 'has been scanned cleanly using FastScanner Pro.', '',
+            '• Try dragging pages up or down', '• Try Copy & Paste (Top vs Bottom)', '• Try 4-Corner Perspective or Rect Crop', '• Try 90° and 180° Rotation'
+          ], 'OFFICIAL', '#007BFF')),
+          makePage(createSamplePageCanvas('VERIFICATION ANNEXURE - PAGE 2', 'Document ID: ANNEX-02', [
+            'Subject: Supporting Verification Record', 'Status: Approved & Verified', '',
+            '1. Identity Proof Attached: Yes', '2. Address Verification: Complete', '3. Digital Archive Quality: HD Scan', '',
+            'Notes: Use the Adjust Contrast screen to', 'switch between MAGIC, B&W2, COLOR2 & GRAY.'
+          ], 'APPROVED', '#047857')),
+          makePage(createSamplePageCanvas('PAYMENT RECEIPT - PAGE 3', 'Receipt #992041', [
+            'Received From: Rajesh Kumar Sharma', 'Amount Paid: Rs. 500.00 (Five Hundred Only)', 'Payment Mode: UPI / Digital Transfer', 'Date: 31-12-2026', '',
+            'Thank you for your submission.', 'Export this entire 3-page document as a', 'single compact PDF anytime!'
+          ], 'PAID', '#b45309')),
+        ],
+      };
+
+      const doc1 = {
+        id: uid(), name: 'New Document(1)', createdAt: now - 1000 * 60 * 60 * 3, updatedAt: now - 1000 * 60 * 60 * 3, order: 1,
+        pages: [
+          makePage(createSamplePageCanvas('MEETING NOTES & SUMMARY', 'Project Planning — Dec 2026', [
+            '1. Zero-Ad Scanner Workflow Complete', '2. Multi-PDF Merge & Page Reordering', '3. Smart Copy/Paste (Top / Bottom)', '4. Offline IndexedDB Storage Enabled', '',
+            'Tip: Tap the 3-dots menu on any document', 'to Copy the entire PDF and Paste it into', 'another document at Top or Bottom!'
+          ], 'NOTES', '#4338ca')),
+          makePage(createSamplePageCanvas('CHECKLIST - PAGE 2', 'Quick Action Items', [
+            '[x] Perspective 4-Corner Crop', '[x] Rectangular Crop', '[x] Live Zoom Magnifier Loupe',
+            '[x] 90° Left, 90° Right & 180° Rotate', '[x] On-Demand OCR (English / Hindi)', '[x] Export Multi-Page PDF'
+          ], 'DONE', '#0f766e')),
+        ],
+      };
+
+      state.docs = [doc2, doc1];
+      await DB.put(doc2);
+      await DB.put(doc1);
+    }
+
+    function showScreen(name) {
+      closeAllMenus();
+      if (state.currentScreen === 'camera' && name !== 'camera') stopCamera();
+      ['home', 'detail', 'viewer', 'crop', 'filter', 'camera', 'idstudio'].forEach(s => {
+        const el = $(`screen-${s}`);
+        if (s === name) { el.classList.remove('hidden'); el.classList.add('flex'); }
+        else { el.classList.add('hidden'); el.classList.remove('flex'); }
+      });
+      state.currentScreen = name;
+      updateClipboardBanner();
+      if (name === 'home') renderHome();
+      if (name === 'detail') renderDetail();
+      if (name === 'viewer') renderViewer();
+      if (name === 'idstudio') renderIdA4Canvas();
+    }
+
+    function updateClipboardBanner() {
+      const banner = $('clipboard-banner');
+      if (state.clipboard.length > 0 && (state.currentScreen === 'home' || state.currentScreen === 'detail')) {
+        $('clipboard-banner-text').textContent = `Clipboard: ${state.clipboard.length} page(s) copied`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function updateDrawerStats() {
+      $('stat-docs').textContent = state.docs.length;
+      $('stat-pages').textContent = state.docs.reduce((acc, d) => acc + d.pages.length, 0);
+      $('stat-engine').textContent = DB.isMemory() ? 'Memory (Fallback)' : 'IndexedDB';
+    }
+
+    function renderHome() {
+      const list = $('home-doc-list');
+      const q = state.homeSearch.trim().toLowerCase();
+      const filtered = state.docs.filter(d => d.name.toLowerCase().includes(q));
+
+      $('home-reorder-banner').classList.toggle('hidden', !state.homeReorderMode);
+      $('label-home-reorder').textContent = state.homeReorderMode ? 'Exit Reorder Mode' : 'Reorder Docs Mode';
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="flex flex-col items-center justify-center py-24 px-6 text-center text-gray-500">
+            <svg class="w-16 h-16 mb-3 text-gray-700" fill="none" stroke="currentColor" stroke-width="1.3" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+            <p class="text-sm font-medium text-gray-300">No documents found</p>
+            <p class="text-xs text-gray-500 mt-1">Tap the blue camera button below to scan or import a PDF.</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map((doc, idx) => {
+        const thumb = doc.pages[0]?.finalDataUrl || '';
+        return `
+          <div class="doc-row flex items-center gap-3 px-3 py-2.5 bg-black hover:bg-[#0e0e0e] active:bg-[#141414] transition relative" data-doc-id="${doc.id}" data-idx="${idx}">
+            ${state.homeReorderMode ? `
+              <div class="doc-drag-handle touch-none-el cursor-grab active:cursor-grabbing p-1.5 text-gray-400 hover:text-white" title="Drag to reorder">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 8h16M4 16h16"/></svg>
+              </div>` : ''}
+            <div class="doc-open-trigger w-14 h-16 bg-[#181818] rounded border border-[#2c2c2c] overflow-hidden shrink-0 flex items-center justify-center cursor-pointer">
+              ${thumb ? `<img src="${thumb}" alt="" class="w-full h-full object-cover" />` : `<span class="text-[10px] text-gray-500">Empty</span>`}
+            </div>
+            <div class="doc-open-trigger flex-1 min-w-0 cursor-pointer py-1">
+              <div class="flex items-center gap-2">
+                <span class="font-medium text-[15px] text-white truncate">${escapeHtml(doc.name)}</span>
+                <span class="px-1.5 py-0.5 text-[11px] font-semibold bg-[#8d6e63]/70 text-white rounded shrink-0">${doc.pages.length}</span>
+              </div>
+              <div class="text-xs text-gray-400 mt-1">${formatDate(doc.updatedAt || doc.createdAt)}</div>
+            </div>
+            ${state.homeReorderMode ? `
+              <div class="flex items-center gap-1 shrink-0">
+                <button class="btn-doc-up p-2 rounded-lg bg-[#1d1d1d] hover:bg-[#2a2a2a] text-gray-200 disabled:opacity-30" ${idx === 0 ? 'disabled' : ''} title="Move Up">↑</button>
+                <button class="btn-doc-down p-2 rounded-lg bg-[#1d1d1d] hover:bg-[#2a2a2a] text-gray-200 disabled:opacity-30" ${idx === filtered.length - 1 ? 'disabled' : ''} title="Move Down">↓</button>
+              </div>` : `
+              <div class="relative shrink-0">
+                <button class="btn-doc-item-menu p-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white">
+                  <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                </button>
+                <div class="doc-item-menu hidden absolute right-0 top-10 w-48 popup-dark rounded-lg shadow-2xl border border-[#333] py-1 z-40 text-xs">
+                  <button data-doc-action="open" class="w-full px-3.5 py-2.5 text-left hover:bg-white/10">Open</button>
+                  <button data-doc-action="rename" class="w-full px-3.5 py-2.5 text-left hover:bg-white/10">Rename</button>
+                  <button data-doc-action="copy" class="w-full px-3.5 py-2.5 text-left hover:bg-white/10">Copy Entire Doc</button>
+                  <button data-doc-action="paste" class="w-full px-3.5 py-2.5 text-left hover:bg-white/10 text-blue-400">Paste Into This Doc</button>
+                  <button data-doc-action="export" class="w-full px-3.5 py-2.5 text-left hover:bg-white/10">Export PDF</button>
+                  <button data-doc-action="duplicate" class="w-full px-3.5 py-2.5 text-left hover:bg-white/10">Duplicate</button>
+                  <button data-doc-action="delete" class="w-full px-3.5 py-2.5 text-left hover:bg-white/10 text-red-400">Delete</button>
+                </div>
+              </div>`}
+          </div>`;
+      }).join('');
+
+      list.querySelectorAll('.doc-row').forEach(row => {
+        const docId = row.dataset.docId;
+        row.querySelectorAll('.doc-open-trigger').forEach(el => {
+          el.onclick = () => { state.currentDocId = docId; state.detailSelectMode = false; state.selectedPageIds.clear(); showScreen('detail'); };
+        });
+
+        const menuBtn = row.querySelector('.btn-doc-item-menu');
+        if (menuBtn) {
+          menuBtn.onclick = (e) => {
+            e.stopPropagation();
+            const menu = row.querySelector('.doc-item-menu');
+            const isHidden = menu.classList.contains('hidden');
+            closeAllMenus();
+            if (isHidden) menu.classList.remove('hidden');
+          };
+        }
+
+        row.querySelectorAll('[data-doc-action]').forEach(btn => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            closeAllMenus();
+            handleDocItemAction(docId, btn.dataset.docAction);
+          };
+        });
+
+        const upBtn = row.querySelector('.btn-doc-up');
+        const downBtn = row.querySelector('.btn-doc-down');
+        if (upBtn) upBtn.onclick = () => moveDoc(docId, -1);
+        if (downBtn) downBtn.onclick = () => moveDoc(docId, 1);
+
+        const handle = row.querySelector('.doc-drag-handle');
+        if (handle) attachPointerDrag(handle, row, list, '.doc-row', reorderDocsByIds);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    async function moveDoc(docId, dir) {
+      const idx = state.docs.findIndex(d => d.id === docId);
+      const target = idx + dir;
+      if (idx < 0 || target < 0 || target >= state.docs.length) return;
+      [state.docs[idx], state.docs[target]] = [state.docs[target], state.docs[idx]];
+      await saveDocOrder();
+      renderHome();
+    }
+
+    async function reorderDocsByIds(fromId, toId) {
+      const fromIdx = state.docs.findIndex(d => d.id === fromId);
+      const toIdx = state.docs.findIndex(d => d.id === toId);
+      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+      const [moved] = state.docs.splice(fromIdx, 1);
+      state.docs.splice(toIdx, 0, moved);
+      await saveDocOrder();
+      renderHome();
+    }
+
+    async function saveDocOrder() {
+      for (let i = 0; i < state.docs.length; i++) {
+        state.docs[i].order = i;
+        await DB.put(state.docs[i]);
+      }
+    }
+
+    async function handleDocItemAction(docId, action) {
+      const doc = state.docs.find(d => d.id === docId);
+      if (!doc) return;
+      if (action === 'open') { state.currentDocId = docId; showScreen('detail'); }
+      else if (action === 'rename') {
+        const newName = await openDialog({ title: 'Rename Document', showInput: true, defaultValue: doc.name, okText: 'Save' });
+        if (newName) { doc.name = newName; doc.updatedAt = Date.now(); await DB.put(doc); renderHome(); showToast('Document renamed'); }
+      } else if (action === 'copy') {
+        state.clipboard = doc.pages.map(clonePage);
+        updateClipboardBanner();
+        showToast(`Copied ${state.clipboard.length} page(s) from "${doc.name}"`);
+      } else if (action === 'paste') {
+        if (state.clipboard.length === 0) return showToast('Clipboard is empty! Copy a page or doc first.');
+        openSmartPasteModal(doc, state.clipboard.map(clonePage));
+      } else if (action === 'export') {
+        openExportPdfModal(doc);
+      } else if (action === 'duplicate') {
+        const copy = { id: uid(), name: `${doc.name} (Copy)`, createdAt: Date.now(), updatedAt: Date.now(), order: 0, pages: doc.pages.map(clonePage) };
+        state.docs.unshift(copy);
+        await saveDocOrder();
+        renderHome();
+        showToast('Document duplicated');
+      } else if (action === 'delete') {
+        const ok = await openDialog({ title: 'Delete Document', message: `Delete "${doc.name}" (${doc.pages.length} pages)?`, okText: 'Delete' });
+        if (ok) { state.docs = state.docs.filter(d => d.id !== docId); await DB.del(docId); renderHome(); showToast('Document deleted'); }
+      }
+    }
+
+    function renderDetail() {
+      const doc = getCurrentDoc();
+      if (!doc) return showScreen('home');
+
+      $('detail-title').textContent = doc.name;
+      $('detail-subtitle').textContent = `${doc.pages.length} page${doc.pages.length === 1 ? '' : 's'}`;
+      $('detail-select-banner').classList.toggle('hidden', !state.detailSelectMode);
+      $('detail-select-bar').classList.toggle('hidden', !state.detailSelectMode);
+      $('btn-detail-fab').classList.toggle('hidden', state.detailSelectMode);
+      $('detail-select-count').textContent = `${state.selectedPageIds.size} selected`;
+
+      const container = $('detail-pages-container');
+      if (doc.pages.length === 0) {
+        container.innerHTML = `<div class="flex flex-col items-center justify-center py-24 px-6 text-center text-gray-500"><p class="text-sm font-medium text-gray-300">No pages in this document</p><p class="text-xs text-gray-500 mt-1">Tap the blue + button to scan, import PDF, or paste pages.</p></div>`;
+        return;
+      }
+
+      if (state.detailGridMode) {
+        container.className = 'flex-1 overflow-y-auto bg-black p-3 pb-28 grid grid-cols-2 sm:grid-cols-3 gap-3 content-start';
+        container.innerHTML = doc.pages.map((p, idx) => {
+          const isSel = state.selectedPageIds.has(p.id);
+          return `
+            <div class="page-item bg-[#141414] rounded-xl border ${isSel ? 'border-[#007BFF] ring-2 ring-[#007BFF]/50' : 'border-[#262626]'} overflow-hidden flex flex-col" data-page-id="${p.id}" data-idx="${idx}">
+              <div class="relative aspect-[3/4] bg-[#0a0a0a] cursor-pointer page-open-trigger">
+                <img src="${p.finalDataUrl}" alt="Page ${idx + 1}" class="w-full h-full object-contain" />
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/75 text-white text-xs font-bold">${idx + 1}</span>
+                ${state.detailSelectMode ? `<span class="absolute top-2 right-2 w-6 h-6 rounded-full border-2 ${isSel ? 'bg-[#007BFF] border-[#007BFF]' : 'bg-black/60 border-white/70'} flex items-center justify-center text-xs text-white font-bold">${isSel ? '✓' : ''}</span>` : ''}
+              </div>
+              <div class="px-2 py-1.5 flex items-center justify-between bg-[#1a1a1a] border-t border-[#262626]">
+                <div class="flex items-center gap-1">
+                  <button class="btn-pg-up px-2 py-1 rounded bg-[#262626] hover:bg-[#333] text-xs disabled:opacity-30" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                  <button class="btn-pg-down px-2 py-1 rounded bg-[#262626] hover:bg-[#333] text-xs disabled:opacity-30" ${idx === doc.pages.length - 1 ? 'disabled' : ''}>↓</button>
+                </div>
+                <div class="page-drag-handle touch-none-el cursor-grab px-1.5 py-1 text-gray-400" title="Drag">⠿</div>
+                <div class="flex items-center gap-1">
+                  <button class="btn-pg-rot90 px-1.5 py-1 rounded hover:bg-white/10 text-[11px] text-gray-300" title="Rotate 90°">↻</button>
+                  <button class="btn-pg-copy px-1.5 py-1 rounded hover:bg-white/10 text-[11px] text-blue-400" title="Copy Page">⧉</button>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+      } else {
+        container.className = 'flex-1 overflow-y-auto bg-black pb-28 divide-y divide-[#242424]';
+        container.innerHTML = doc.pages.map((p, idx) => {
+          const isSel = state.selectedPageIds.has(p.id);
+          return `
+            <div class="page-item flex items-center gap-3 px-3 py-3 bg-black hover:bg-[#0d0d0d] transition ${isSel ? 'bg-[#0b233d]' : ''}" data-page-id="${p.id}" data-idx="${idx}">
+              ${state.detailSelectMode ? `<button class="page-open-trigger w-6 h-6 rounded-full border-2 shrink-0 ${isSel ? 'bg-[#007BFF] border-[#007BFF]' : 'border-gray-500'} flex items-center justify-center text-xs text-white font-bold">${isSel ? '✓' : ''}</button>` : `<div class="page-drag-handle touch-none-el cursor-grab active:cursor-grabbing p-1.5 text-gray-500 hover:text-white shrink-0" title="Drag to reorder"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 8h16M4 16h16"/></svg></div>`}
+              <span class="w-6 text-center text-sm font-bold text-gray-300 shrink-0">${idx + 1}</span>
+              <div class="page-open-trigger w-16 h-20 bg-[#181818] rounded border border-[#2c2c2c] overflow-hidden shrink-0 cursor-pointer flex items-center justify-center">
+                <img src="${p.finalDataUrl}" alt="Page ${idx + 1}" class="w-full h-full object-contain" />
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button class="btn-pg-up px-2.5 py-1.5 rounded-lg bg-[#1c1c1c] hover:bg-[#2a2a2a] text-xs font-semibold disabled:opacity-30" ${idx === 0 ? 'disabled' : ''}>↑ Up</button>
+                  <button class="btn-pg-down px-2.5 py-1.5 rounded-lg bg-[#1c1c1c] hover:bg-[#2a2a2a] text-xs font-semibold disabled:opacity-30" ${idx === doc.pages.length - 1 ? 'disabled' : ''}>↓ Down</button>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button class="btn-pg-copy px-2 py-1 rounded bg-[#181818] hover:bg-[#262626] text-[11px] text-blue-400">Copy</button>
+                  <button class="btn-pg-rot90 px-2 py-1 rounded bg-[#181818] hover:bg-[#262626] text-[11px] text-gray-300">90°</button>
+                  <button class="btn-pg-rot180 px-2 py-1 rounded bg-[#181818] hover:bg-[#262626] text-[11px] text-gray-300">180°</button>
+                  <button class="btn-pg-crop px-2 py-1 rounded bg-[#181818] hover:bg-[#262626] text-[11px] text-emerald-400">Crop</button>
+                  <button class="btn-pg-del px-2 py-1 rounded bg-[#181818] hover:bg-[#262626] text-[11px] text-red-400">Del</button>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      container.querySelectorAll('.page-item').forEach(item => {
+        const pageId = item.dataset.pageId;
+        const idx = parseInt(item.dataset.idx, 10);
+
+        item.querySelectorAll('.page-open-trigger').forEach(el => {
+          el.onclick = () => {
+            if (state.detailSelectMode) {
+              if (state.selectedPageIds.has(pageId)) state.selectedPageIds.delete(pageId);
+              else state.selectedPageIds.add(pageId);
+              renderDetail();
+            } else {
+              state.currentPageIndex = idx;
+              state.viewerZoom = 1;
+              showScreen('viewer');
+            }
+          };
+        });
+
+        const up = item.querySelector('.btn-pg-up');
+        const down = item.querySelector('.btn-pg-down');
+        if (up) up.onclick = () => movePage(idx, -1);
+        if (down) down.onclick = () => movePage(idx, 1);
+
+        const copyBtn = item.querySelector('.btn-pg-copy');
+        if (copyBtn) copyBtn.onclick = () => { state.clipboard = [clonePage(doc.pages[idx])]; updateClipboardBanner(); showToast(`Page ${idx + 1} copied to clipboard`); };
+
+        const r90 = item.querySelector('.btn-pg-rot90');
+        if (r90) r90.onclick = () => rotatePageInDoc(doc, idx, 90);
+
+        const r180 = item.querySelector('.btn-pg-rot180');
+        if (r180) r180.onclick = () => rotatePageInDoc(doc, idx, 180);
+
+        const cropBtn = item.querySelector('.btn-pg-crop');
+        if (cropBtn) cropBtn.onclick = () => openCropForExistingPage(doc, idx);
+
+        const delBtn = item.querySelector('.btn-pg-del');
+        if (delBtn) delBtn.onclick = async () => {
+          const ok = await openDialog({ title: 'Delete Page', message: `Delete Page ${idx + 1}?`, okText: 'Delete' });
+          if (ok) { doc.pages.splice(idx, 1); doc.updatedAt = Date.now(); await DB.put(doc); renderDetail(); showToast('Page deleted'); }
+        };
+
+        const handle = item.querySelector('.page-drag-handle');
+        if (handle) attachPointerDrag(handle, item, container, '.page-item', reorderPagesByIds);
+      });
+    }
+
+    async function movePage(idx, dir) {
+      const doc = getCurrentDoc();
+      if (!doc) return;
+      const target = idx + dir;
+      if (target < 0 || target >= doc.pages.length) return;
+      [doc.pages[idx], doc.pages[target]] = [doc.pages[target], doc.pages[idx]];
+      doc.updatedAt = Date.now();
+      await DB.put(doc);
+      renderDetail();
+    }
+
+    async function reorderPagesByIds(fromId, toId) {
+      const doc = getCurrentDoc();
+      if (!doc) return;
+      const fromIdx = doc.pages.findIndex(p => p.id === fromId);
+      const toIdx = doc.pages.findIndex(p => p.id === toId);
+      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+      const [moved] = doc.pages.splice(fromIdx, 1);
+      doc.pages.splice(toIdx, 0, moved);
+      doc.updatedAt = Date.now();
+      await DB.put(doc);
+      renderDetail();
+      showToast(`Moved page to position ${toIdx + 1}`);
+    }
+
+    function attachPointerDrag(handle, item, container, itemSelector, onReorder) {
+      handle.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const fromId = item.dataset.pageId || item.dataset.docId;
+        item.classList.add('dragging-item');
+        let currentTargetId = null;
+
+        const onMove = (ev) => {
+          const el = document.elementFromPoint(ev.clientX, ev.clientY);
+          const targetItem = el ? el.closest(itemSelector) : null;
+          container.querySelectorAll(itemSelector).forEach(x => x.classList.remove('drag-over-item'));
+          if (targetItem && targetItem !== item) {
+            targetItem.classList.add('drag-over-item');
+            currentTargetId = targetItem.dataset.pageId || targetItem.dataset.docId;
+          } else {
+            currentTargetId = null;
+          }
+        };
+
+        const onUp = () => {
+          item.classList.remove('dragging-item');
+          container.querySelectorAll(itemSelector).forEach(x => x.classList.remove('drag-over-item'));
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          if (currentTargetId && currentTargetId !== fromId) onReorder(fromId, currentTargetId);
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      });
+    }
+
+    function openSmartPasteModal(doc, pagesToInsert, defaultAfterIdx = null) {
+      if (!pagesToInsert || pagesToInsert.length === 0) return;
+      if (doc.pages.length === 0) {
+        doc.pages.push(...pagesToInsert);
+        doc.updatedAt = Date.now();
+        DB.put(doc).then(() => {
+          if (state.currentScreen === 'detail') renderDetail();
+          if (state.currentScreen === 'home') renderHome();
+          showToast(`${pagesToInsert.length} page(s) added!`);
+        });
+        return;
+      }
+
+      $('modal-paste-subtitle').textContent = `${pagesToInsert.length} page(s) → "${doc.name}" (${doc.pages.length} existing)`;
+      const sel = $('paste-after-select');
+      sel.innerHTML = doc.pages.map((_, i) => `<option value="${i + 1}">After Page ${i + 1}</option>`).join('');
+      if (defaultAfterIdx !== null && defaultAfterIdx < doc.pages.length) sel.value = String(defaultAfterIdx + 1);
+
+      $('modal-paste').classList.remove('hidden');
+
+      const finish = async (position) => {
+        $('modal-paste').classList.add('hidden');
+        if (position === 'top') { doc.pages.unshift(...pagesToInsert); showToast(`${pagesToInsert.length} page(s) pasted at Top!`); }
+        else if (position === 'bottom') { doc.pages.push(...pagesToInsert); showToast(`${pagesToInsert.length} page(s) pasted at Bottom!`); }
+        else if (typeof position === 'number') { doc.pages.splice(position, 0, ...pagesToInsert); showToast(`${pagesToInsert.length} page(s) inserted after Page ${position}!`); }
+        doc.updatedAt = Date.now();
+        await DB.put(doc);
+        if (state.currentScreen === 'detail') renderDetail();
+        if (state.currentScreen === 'viewer') renderViewer();
+        if (state.currentScreen === 'home') renderHome();
+      };
+
+      $('btn-paste-top').onclick = () => finish('top');
+      $('btn-paste-bottom').onclick = () => finish('bottom');
+      $('btn-paste-pos').onclick = () => finish(parseInt(sel.value, 10));
+      $('btn-paste-cancel').onclick = () => $('modal-paste').classList.add('hidden');
+    }
+
+    function renderViewer() {
+      const doc = getCurrentDoc();
+      if (!doc || doc.pages.length === 0) return showScreen('detail');
+      if (state.currentPageIndex >= doc.pages.length) state.currentPageIndex = doc.pages.length - 1;
+      if (state.currentPageIndex < 0) state.currentPageIndex = 0;
+
+      const page = doc.pages[state.currentPageIndex];
+      $('viewer-counter').textContent = `${state.currentPageIndex + 1} / ${doc.pages.length}`;
+      $('btn-viewer-prev').disabled = state.currentPageIndex === 0;
+      $('btn-viewer-next').disabled = state.currentPageIndex === doc.pages.length - 1;
+
+      const img = $('viewer-img');
+      img.src = page.finalDataUrl;
+      img.style.transform = `scale(${state.viewerZoom})`;
+      $('viewer-zoom-label').textContent = `${Math.round(state.viewerZoom * 100)}%`;
+    }
+
+    async function rotateDataUrl(dataUrl, degrees) {
+      const img = await loadImage(dataUrl);
+      const rad = (degrees * Math.PI) / 180;
+      const swap = degrees % 180 !== 0;
+      const c = document.createElement('canvas');
+      c.width = swap ? img.height : img.width;
+      c.height = swap ? img.width : img.height;
+      const ctx = c.getContext('2d');
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(rad);
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      return c.toDataURL('image/jpeg', 0.92);
+    }
+
+    async function rotatePageInDoc(doc, idx, degrees) {
+      showLoading(`Rotating ${degrees}°...`);
+      try {
+        const p = doc.pages[idx];
+        p.finalDataUrl = await rotateDataUrl(p.finalDataUrl, degrees);
+        p.croppedDataUrl = await rotateDataUrl(p.croppedDataUrl, degrees);
+        p.originalDataUrl = await rotateDataUrl(p.originalDataUrl, degrees);
+        p.corners = null;
+        doc.updatedAt = Date.now();
+        await DB.put(doc);
+        if (state.currentScreen === 'detail') renderDetail();
+        if (state.currentScreen === 'viewer') renderViewer();
+        showToast(`Rotated ${degrees}°`);
+      } finally { hideLoading(); }
+    }
+
+    async function openCropEditor(rawDataUrl, { pageId = null, insertToDocId = null, mode = 'perspective', corners = null, headerTitle = 'Adjust Frame' } = {}) {
+      showLoading('Loading image...');
+      try {
+        const img = await loadImage(rawDataUrl);
+        state.crop.img = img;
+        state.crop.rawDataUrl = rawDataUrl;
+        state.crop.pageId = pageId;
+        state.crop.insertToDocId = insertToDocId;
+        state.crop.mode = mode || 'perspective';
+        $('crop-header-title').textContent = headerTitle;
+
+        const padX = img.width * 0.06, padY = img.height * 0.06;
+        if (corners && corners.length === 4) {
+          state.crop.corners = corners.map(pt => ({ ...pt }));
+        } else {
+          state.crop.corners = [
+            { x: padX, y: padY }, { x: img.width - padX, y: padY },
+            { x: img.width - padX, y: img.height - padY }, { x: padX, y: img.height - padY },
+          ];
+        }
+        showScreen('crop');
+        updateCropModeUI();
+        requestAnimationFrame(() => resizeAndDrawCropCanvas());
+      } finally { hideLoading(); }
+    }
+
+    function openCropForExistingPage(doc, pageIdx) {
+      const p = doc?.pages?.[pageIdx];
+      if (!p) return;
+      openCropEditor(p.originalDataUrl || p.finalDataUrl, {
+        pageId: p.id, insertToDocId: doc.id, mode: p.cropMode || 'perspective', corners: p.corners, headerTitle: 'Adjust Frame',
+      });
+    }
+
+    const cvOffscreen = document.createElement('canvas');
+    const cvCtx = cvOffscreen.getContext('2d', { willReadFrequently: true });
+
+    function playShutterSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(900, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(160, ctx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.07);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.08);
+      } catch (e) {}
+    }
+
+    function detectDocumentQuad(source, srcW, srcH, mode = 'a4') {
+      const W = 180;
+      const H = Math.max(120, Math.round((srcH / srcW) * W));
+      cvOffscreen.width = W; cvOffscreen.height = H;
+      cvCtx.drawImage(source, 0, 0, W, H);
+      const data = cvCtx.getImageData(0, 0, W, H).data;
+
+      const gray = new Uint8Array(W * H);
+      let sum = 0;
+      for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+        const g = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
+        gray[p] = g; sum += g;
+      }
+      const mean = sum / (W * H);
+
+      let borderSum = 0, borderCnt = 0;
+      for (let x = 0; x < W; x++) { borderSum += gray[x] + gray[(H - 1) * W + x]; borderCnt += 2; }
+      for (let y = 0; y < H; y++) { borderSum += gray[y * W] + gray[y * W + (W - 1)]; borderCnt += 2; }
+      const borderMean = borderSum / borderCnt;
+      const thresh = Math.max(85, Math.min(210, (borderMean + mean) * 0.5 + 18));
+
+      let tl = null, tr = null, br = null, bl = null;
+      let minSum = Infinity, maxDiff = -Infinity, maxSum = -Infinity, minDiff = Infinity;
+      const margin = 4;
+      for (let y = margin; y < H - margin; y += 2) {
+        const row = y * W;
+        for (let x = margin; x < W - margin; x += 2) {
+          const val = gray[row + x];
+          const gx = Math.abs(gray[row + x + 1] - gray[row + x - 1]);
+          const gy = Math.abs(gray[row + W + x] - gray[row - W + x]);
+          if (!(val > thresh || (gx + gy > 68 && val > borderMean + 10))) continue;
+          const s = x + y, d = x - y;
+          if (s < minSum) { minSum = s; tl = { x, y }; }
+          if (d > maxDiff) { maxDiff = d; tr = { x, y }; }
+          if (s > maxSum) { maxSum = s; br = { x, y }; }
+          if (d < minDiff) { minDiff = d; bl = { x, y }; }
+        }
+      }
+      if (!tl || !tr || !br || !bl) return null;
+
+      const quad = [tl, tr, br, bl];
+      const area = Math.abs((tl.x * tr.y - tr.x * tl.y) + (tr.x * br.y - br.x * tr.y) + (br.x * bl.y - bl.x * br.y) + (bl.x * tl.y - tl.x * bl.y)) * 0.5;
+      const areaRatio = area / (W * H);
+      if (areaRatio < (mode === 'id' ? 0.08 : 0.14) || areaRatio > 0.95) return null;
+
+      const minEdge = Math.min(
+        Math.hypot(tr.x - tl.x, tr.y - tl.y), Math.hypot(br.x - bl.x, br.y - bl.y),
+        Math.hypot(bl.x - tl.x, bl.y - tl.y), Math.hypot(br.x - tr.x, br.y - tr.y)
+      );
+      if (minEdge < W * 0.2) return null;
+      return quad.map(pt => ({ x: pt.x / W, y: pt.y / H }));
+    }
+
+    function updateCameraModeUI() {
+      const isId = state.camera.mode === 'id';
+      $('btn-cam-mode-a4').className = `px-3 py-1.5 rounded-full transition ${!isId ? 'bg-[#007BFF] text-white' : 'text-gray-300 hover:text-white'}`;
+      $('btn-cam-mode-id').className = `px-3 py-1.5 rounded-full transition ${isId ? 'bg-[#007BFF] text-white' : 'text-gray-300 hover:text-white'}`;
+      $('camera-id-badge').classList.toggle('hidden', !isId);
+      if (isId) {
+        $('camera-id-badge').textContent = state.idStudio.step === 'front'
+          ? 'Step 1/2: Scan ID Front Side (आगे का हिस्सा)'
+          : 'Step 2/2: Scan ID Back Side (पीछे का हिस्सा)';
+      }
+      const isAuto = state.camera.autoCapture;
+      $('btn-cap-auto').className = `px-5 py-2 rounded-full transition ${isAuto ? 'bg-white text-black shadow' : 'text-gray-300'}`;
+      $('btn-cap-manual').className = `px-5 py-2 rounded-full transition ${!isAuto ? 'bg-white text-black shadow' : 'text-gray-300'}`;
+      $('label-autocrop-state').textContent = state.camera.autoSkipCrop ? 'Auto' : 'Ask';
+    }
+
+    async function openCamera(targetMode, camMode = 'a4') {
+      state.importTarget = targetMode;
+      state.camera.mode = camMode;
+      state.camera.smoothedQuad = null;
+      state.camera.prevQuad = null;
+      state.camera.steadyStartTs = 0;
+      state.camera.capturedCooldown = 0;
+      state.camera.torchOn = false;
+      $('icon-torch-off').classList.remove('hidden');
+      $('icon-torch-on').classList.add('hidden');
+      $('shutter-progress-ring').style.strokeDashoffset = '226.2';
+
+      if (camMode === 'id' && !state.idStudio.active) {
+        state.idStudio.active = true;
+        state.idStudio.step = 'front';
+        state.idStudio.targetDocId = targetMode === 'current' ? state.currentDocId : null;
+        state.idStudio.frontUrl = '';
+        state.idStudio.backUrl = '';
+      } else if (camMode === 'a4') {
+        state.idStudio.active = false;
+      }
+
+      showScreen('camera');
+      updateCameraModeUI();
+      $('camera-fallback').classList.add('hidden');
+      $('camera-status-pill').textContent = camMode === 'id' ? 'Align ID Card...' : 'Looking for page...';
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false,
+        });
+        state.cameraStream = stream;
+        const video = $('camera-video');
+        video.srcObject = stream;
+        await video.play();
+        startCameraDetectionLoop();
+      } catch (err) {
+        $('camera-fallback').classList.remove('hidden');
+      }
+    }
+
+    function stopCamera() {
+      if (state.camera.rafId) { cancelAnimationFrame(state.camera.rafId); state.camera.rafId = null; }
+      if (state.cameraStream) { state.cameraStream.getTracks().forEach(t => t.stop()); state.cameraStream = null; }
+    }
+
+    function startCameraDetectionLoop() {
+      const video = $('camera-video');
+      const overlay = $('camera-overlay');
+      const ctx = overlay.getContext('2d');
+      const ring = $('shutter-progress-ring');
+      const pill = $('camera-status-pill');
+
+      const loop = (now) => {
+        if (state.currentScreen !== 'camera') return;
+        state.camera.rafId = requestAnimationFrame(loop);
+        if (!video.videoWidth || !video.videoHeight) return;
+
+        if (overlay.width !== overlay.clientWidth || overlay.height !== overlay.clientHeight) {
+          overlay.width = overlay.clientWidth; overlay.height = overlay.clientHeight;
+        }
+        const cw = overlay.width, ch = overlay.height;
+
+        if (now - state.camera.lastDetectTs > 85) {
+          state.camera.lastDetectTs = now;
+          const rawQuad = detectDocumentQuad(video, video.videoWidth, video.videoHeight, state.camera.mode);
+          if (rawQuad) {
+            if (!state.camera.smoothedQuad) state.camera.smoothedQuad = rawQuad;
+            else {
+              const alpha = 0.35;
+              state.camera.smoothedQuad = state.camera.smoothedQuad.map((p, i) => ({
+                x: p.x * (1 - alpha) + rawQuad[i].x * alpha,
+                y: p.y * (1 - alpha) + rawQuad[i].y * alpha,
+              }));
+            }
+          } else {
+            state.camera.smoothedQuad = null;
+            state.camera.steadyStartTs = 0;
+          }
+
+          if (state.camera.autoCapture && state.camera.smoothedQuad && now > state.camera.capturedCooldown) {
+            if (state.camera.prevQuad) {
+              let shift = 0;
+              for (let i = 0; i < 4; i++) shift += Math.hypot(state.camera.smoothedQuad[i].x - state.camera.prevQuad[i].x, state.camera.smoothedQuad[i].y - state.camera.prevQuad[i].y);
+              if (shift / 4 < 0.022) {
+                if (!state.camera.steadyStartTs) state.camera.steadyStartTs = now;
+                const progress = Math.min(1, (now - state.camera.steadyStartTs) / 1400);
+                ring.style.strokeDashoffset = String(226.2 * (1 - progress));
+                pill.textContent = 'Scanning... hold steady';
+                if (progress >= 1) {
+                  state.camera.capturedCooldown = now + 2500;
+                  state.camera.steadyStartTs = 0;
+                  ring.style.strokeDashoffset = '226.2';
+                  pill.textContent = 'Captured!';
+                  triggerCameraCapture();
+                  return;
+                }
+              } else {
+                state.camera.steadyStartTs = 0;
+                ring.style.strokeDashoffset = '226.2';
+                pill.textContent = 'Hold steady...';
+              }
+            }
+            state.camera.prevQuad = state.camera.smoothedQuad.map(p => ({ ...p }));
+          } else {
+            ring.style.strokeDashoffset = '226.2';
+            pill.textContent = !state.camera.smoothedQuad
+              ? (state.camera.mode === 'id' ? (state.idStudio.step === 'front' ? 'Scan ID Front Side' : 'Scan ID Back Side') : 'Looking for page...')
+              : 'Page detected — tap shutter';
+          }
+        }
+
+        ctx.clearRect(0, 0, cw, ch);
+        if (state.camera.mode === 'id') {
+          const gw = Math.min(cw * 0.84, 340), gh = gw / 1.586;
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+          ctx.strokeRect((cw - gw) / 2, (ch - gh) / 2, gw, gh); ctx.setLineDash([]);
+        }
+
+        if (state.camera.smoothedQuad) {
+          const vRatio = video.videoWidth / video.videoHeight, cRatio = cw / ch;
+          let drawW = cw, drawH = ch, offX = 0, offY = 0;
+          if (vRatio > cRatio) { drawW = ch * vRatio; offX = (cw - drawW) / 2; }
+          else { drawH = cw / vRatio; offY = (ch - drawH) / 2; }
+          const pts = state.camera.smoothedQuad.map(p => ({ x: offX + p.x * drawW, y: offY + p.y * drawH }));
+
+          ctx.fillStyle = 'rgba(26, 115, 232, 0.22)'; ctx.strokeStyle = '#1a73e8'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+
+          pts.forEach(p => {
+            ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#1a73e8'; ctx.stroke();
+          });
+        }
+      };
+
+      state.camera.rafId = requestAnimationFrame(loop);
+    }
+
+    function triggerCameraCapture() {
+      const video = $('camera-video');
+      if (!video.videoWidth) return $('input-camera-native').click();
+
+      playShutterSound();
+      const flash = $('camera-flash');
+      flash.classList.remove('hidden', 'camera-flash-anim');
+      void flash.offsetWidth;
+      flash.classList.add('camera-flash-anim');
+      setTimeout(() => flash.classList.add('hidden'), 360);
+
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth; c.height = video.videoHeight;
+      c.getContext('2d').drawImage(video, 0, 0);
+      const dataUrl = c.toDataURL('image/jpeg', 0.92);
+
+      let detectedCorners = null;
+      if (state.camera.smoothedQuad) {
+        detectedCorners = state.camera.smoothedQuad.map(p => ({ x: p.x * video.videoWidth, y: p.y * video.videoHeight }));
+      }
+
+      stopCamera();
+      if (state.camera.mode === 'id') {
+        openCropEditor(dataUrl, {
+          insertToDocId: state.idStudio.targetDocId, corners: detectedCorners,
+          headerTitle: state.idStudio.step === 'front' ? 'Crop ID Front Side' : 'Crop ID Back Side',
+        });
+      } else {
+        openCropEditor(dataUrl, {
+          insertToDocId: state.importTarget === 'current' ? state.currentDocId : null, corners: detectedCorners, headerTitle: 'Adjust Frame',
+        }).then(() => {
+          if (state.camera.autoSkipCrop && detectedCorners) $('btn-crop-apply').click();
+        });
+      }
+    }
+
+    async function renderIdA4Canvas() {
+      const canvas = $('id-a4-canvas');
+      canvas.width = 1240; canvas.height = 1754;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const st = state.idStudio;
+      if (!st.frontImg && st.frontUrl) st.frontImg = await loadImage(st.frontUrl);
+      if (!st.backImg && st.backUrl) st.backImg = await loadImage(st.backUrl);
+
+      const drawCard = (img, x, y, w, h) => {
+        if (!img) return;
+        const tmp = document.createElement('canvas');
+        tmp.width = Math.round(w); tmp.height = Math.round(h);
+        const tctx = tmp.getContext('2d');
+        tctx.drawImage(img, 0, 0, tmp.width, tmp.height);
+
+        if (st.filter !== 'ORIGINAL') {
+          const imgData = tctx.getImageData(0, 0, tmp.width, tmp.height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            let r = d[i], g = d[i + 1], b = d[i + 2];
+            if (st.filter === 'MAGIC') { r = r * 1.25 + 10; g = g * 1.25 + 10; b = b * 1.25 + 10; }
+            else if (st.filter === 'COLOR2') {
+              const avg = (r + g + b) / 3;
+              r = avg + (r - avg) * 1.45 + 8; g = avg + (g - avg) * 1.45 + 8; b = avg + (b - avg) * 1.45 + 8;
+            } else if (st.filter === 'BW2') {
+              const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+              r = g = b = gray > 148 ? 255 : (gray < 105 ? 0 : gray);
+            } else if (st.filter === 'GRAY') {
+              const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+              r = g = b = (gray - 128) * 1.2 + 128;
+            }
+            d[i] = Math.max(0, Math.min(255, r)); d[i + 1] = Math.max(0, Math.min(255, g)); d[i + 2] = Math.max(0, Math.min(255, b));
+          }
+          tctx.putImageData(imgData, 0, 0);
+        }
+        ctx.drawImage(tmp, x, y, w, h);
+        if (st.border) { ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h); }
+      };
+
+      const scale = st.sizePct / 100;
+      if (st.layout === 'tb') {
+        const cardW = Math.round(900 * scale), cardH = Math.round(cardW / 1.586);
+        const x = Math.round((canvas.width - cardW) / 2);
+        drawCard(st.frontImg, x, st.topMargin, cardW, cardH);
+        drawCard(st.backImg, x, st.topMargin + cardH + st.gap, cardW, cardH);
+      } else {
+        const cardW = Math.round(540 * scale), cardH = Math.round(cardW / 1.586);
+        const totalW = cardW * 2 + st.gap, x1 = Math.round((canvas.width - totalW) / 2);
+        drawCard(st.frontImg, x1, st.topMargin, cardW, cardH);
+        drawCard(st.backImg, x1 + cardW + st.gap, st.topMargin, cardW, cardH);
+      }
+    }
+
+    async function saveIdA4ToDocument() {
+      const dataUrl = $('id-a4-canvas').toDataURL('image/jpeg', 0.92);
+      let doc = state.idStudio.targetDocId ? state.docs.find(d => d.id === state.idStudio.targetDocId) : null;
+      if (!doc) {
+        doc = { id: uid(), name: `ID Copy (${new Date().toLocaleDateString()})`, createdAt: Date.now(), updatedAt: Date.now(), order: 0, pages: [] };
+        state.docs.unshift(doc);
+        await saveDocOrder();
+      }
+      doc.pages.push({ id: uid(), originalDataUrl: dataUrl, croppedDataUrl: dataUrl, finalDataUrl: dataUrl, cropMode: 'rect', corners: null, filter: 'ORIGINAL', intensity: 3, brightness: 0, contrast: 0 });
+      doc.updatedAt = Date.now();
+      await DB.put(doc);
+      state.idStudio.active = false;
+      state.currentDocId = doc.id;
+      showScreen('detail');
+      showToast('ID Copy A4 page saved!');
+    }
+
+    function updateCropModeUI() {
+      const isPersp = state.crop.mode === 'perspective';
+      $('btn-mode-perspective').className = `py-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 ${isPersp ? 'bg-[#007BFF] text-white' : 'text-gray-300 hover:bg-white/5'}`;
+      $('btn-mode-rect').className = `py-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 ${!isPersp ? 'bg-[#007BFF] text-white' : 'text-gray-300 hover:bg-white/5'}`;
+      if (!isPersp && state.crop.corners.length === 4) {
+        const xs = state.crop.corners.map(p => p.x), ys = state.crop.corners.map(p => p.y);
+        const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+        state.crop.corners = [{ x: minX, y: minY }, { x: maxX, y: minY }, { x: maxX, y: maxY }, { x: minX, y: maxY }];
+      }
+      drawCropCanvas();
+    }
+
+    function resizeAndDrawCropCanvas() {
+      const container = $('crop-container'), canvas = $('crop-canvas'), img = state.crop.img;
+      if (!img) return;
+      const cw = container.clientWidth, ch = container.clientHeight;
+      canvas.width = cw; canvas.height = ch;
+      const pad = 24;
+      const scale = Math.min((cw - pad * 2) / img.width, (ch - pad * 2) / img.height);
+      state.crop.scale = scale;
+      state.crop.offsetX = (cw - img.width * scale) / 2;
+      state.crop.offsetY = (ch - img.height * scale) / 2;
+      drawCropCanvas();
+    }
+
+    function imgToCanvas(pt) { return { x: state.crop.offsetX + pt.x * state.crop.scale, y: state.crop.offsetY + pt.y * state.crop.scale }; }
+    function canvasToImg(x, y) {
+      return {
+        x: Math.max(0, Math.min(state.crop.img.width, (x - state.crop.offsetX) / state.crop.scale)),
+        y: Math.max(0, Math.min(state.crop.img.height, (y - state.crop.offsetY) / state.crop.scale)),
+      };
+    }
+
+    function drawCropCanvas() {
+      const canvas = $('crop-canvas'), ctx = canvas.getContext('2d'), img = state.crop.img;
+      if (!img) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const drawW = img.width * state.crop.scale, drawH = img.height * state.crop.scale;
+      ctx.drawImage(img, state.crop.offsetX, state.crop.offsetY, drawW, drawH);
+      const pts = state.crop.corners.map(imgToCanvas);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.rect(state.crop.offsetX, state.crop.offsetY, drawW, drawH);
+      ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[3].x, pts[3].y); ctx.lineTo(pts[2].x, pts[2].y); ctx.lineTo(pts[1].x, pts[1].y);
+      ctx.closePath(); ctx.fill('evenodd'); ctx.restore();
+
+      ctx.strokeStyle = '#00E676'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+      ctx.closePath(); ctx.stroke();
+
+      pts.forEach(p => {
+        ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 230, 118, 0.35)'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#00E676'; ctx.stroke();
+      });
+
+      for (let i = 0; i < 4; i++) {
+        const a = pts[i], b = pts[(i + 1) % 4];
+        ctx.beginPath(); ctx.arc((a.x + b.x) / 2, (a.y + b.y) / 2, 8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 230, 118, 0.55)'; ctx.fill(); ctx.strokeStyle = '#00E676'; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+
+    function drawLoupe(imgPt, canvasPt) {
+      const loupe = $('crop-loupe');
+      loupe.classList.remove('hidden');
+      if (canvasPt.x < 145 && canvasPt.y < 145) { loupe.style.left = 'auto'; loupe.style.right = '12px'; }
+      else { loupe.style.right = 'auto'; loupe.style.left = '12px'; }
+      const ctx = loupe.getContext('2d'), lw = loupe.width, lh = loupe.height;
+      ctx.clearRect(0, 0, lw, lh); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, lw, lh);
+      const zoom = 2.2, srcW = lw / zoom / state.crop.scale, srcH = lh / zoom / state.crop.scale;
+      ctx.drawImage(state.crop.img, imgPt.x - srcW / 2, imgPt.y - srcH / 2, srcW, srcH, 0, 0, lw, lh);
+      ctx.strokeStyle = '#00E676'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(lw / 2, 0); ctx.lineTo(lw / 2, lh); ctx.moveTo(0, lh / 2); ctx.lineTo(lw, lh / 2); ctx.stroke();
+    }
+
+    (function initCropPointerEvents() {
+      const canvas = $('crop-canvas');
+      if (!canvas) return;
+      function getCanvasXY(e) { const rect = canvas.getBoundingClientRect(); return { x: e.clientX - rect.left, y: e.clientY - rect.top }; }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!state.crop.img) return;
+        e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+        const { x, y } = getCanvasXY(e);
+        const pts = state.crop.corners.map(imgToCanvas);
+
+        for (let i = 0; i < 4; i++) {
+          if (Math.hypot(x - pts[i].x, y - pts[i].y) < 28) {
+            state.crop.dragging = { type: 'corner', idx: i };
+            drawLoupe(state.crop.corners[i], pts[i]); return;
+          }
+        }
+        for (let i = 0; i < 4; i++) {
+          const a = pts[i], b = pts[(i + 1) % 4];
+          if (Math.hypot(x - (a.x + b.x) / 2, y - (a.y + b.y) / 2) < 26) {
+            state.crop.dragging = { type: 'edge', idx: i, startImg: canvasToImg(x, y), startCorners: state.crop.corners.map(p => ({ ...p })) };
+            drawLoupe(canvasToImg(x, y), { x, y }); return;
+          }
+        }
+        if (state.crop.mode === 'rect') {
+          const minX = Math.min(pts[0].x, pts[2].x), maxX = Math.max(pts[0].x, pts[2].x);
+          const minY = Math.min(pts[0].y, pts[2].y), maxY = Math.max(pts[0].y, pts[2].y);
+          if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+            state.crop.dragging = { type: 'box', startImg: canvasToImg(x, y), startCorners: state.crop.corners.map(p => ({ ...p })) };
+          }
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.crop.dragging) return;
+        e.preventDefault();
+        const { x, y } = getCanvasXY(e), imgPt = canvasToImg(x, y), d = state.crop.dragging, c = state.crop.corners;
+        const W = state.crop.img.width, H = state.crop.img.height;
+
+        if (d.type === 'corner') {
+          if (state.crop.mode === 'perspective') c[d.idx] = imgPt;
+          else {
+            const opp = (d.idx + 2) % 4, ox = c[opp].x, oy = c[opp].y;
+            const minX = Math.min(imgPt.x, ox), maxX = Math.max(imgPt.x, ox), minY = Math.min(imgPt.y, oy), maxY = Math.max(imgPt.y, oy);
+            if (maxX - minX > 30 && maxY - minY > 30) {
+              c[0] = { x: minX, y: minY }; c[1] = { x: maxX, y: minY }; c[2] = { x: maxX, y: maxY }; c[3] = { x: minX, y: maxY };
+            }
+          }
+          drawLoupe(imgPt, { x, y });
+        } else if (d.type === 'edge') {
+          const dx = imgPt.x - d.startImg.x, dy = imgPt.y - d.startImg.y, i1 = d.idx, i2 = (d.idx + 1) % 4;
+          if (state.crop.mode === 'rect') {
+            if (d.idx === 0 || d.idx === 2) { const ny = Math.max(0, Math.min(H, d.startCorners[i1].y + dy)); c[i1].y = ny; c[i2].y = ny; }
+            else { const nx = Math.max(0, Math.min(W, d.startCorners[i1].x + dx)); c[i1].x = nx; c[i2].x = nx; }
+          } else {
+            c[i1] = { x: Math.max(0, Math.min(W, d.startCorners[i1].x + dx)), y: Math.max(0, Math.min(H, d.startCorners[i1].y + dy)) };
+            c[i2] = { x: Math.max(0, Math.min(W, d.startCorners[i2].x + dx)), y: Math.max(0, Math.min(H, d.startCorners[i2].y + dy)) };
+          }
+          drawLoupe(imgPt, { x, y });
+        } else if (d.type === 'box') {
+          let dx = imgPt.x - d.startImg.x, dy = imgPt.y - d.startImg.y;
+          const minX = Math.min(...d.startCorners.map(p => p.x)), maxX = Math.max(...d.startCorners.map(p => p.x));
+          const minY = Math.min(...d.startCorners.map(p => p.y)), maxY = Math.max(...d.startCorners.map(p => p.y));
+          dx = Math.max(-minX, Math.min(W - maxX, dx)); dy = Math.max(-minY, Math.min(H - maxY, dy));
+          for (let i = 0; i < 4; i++) c[i] = { x: d.startCorners[i].x + dx, y: d.startCorners[i].y + dy };
+        }
+        drawCropCanvas();
+      });
+
+      const endDrag = () => { state.crop.dragging = null; $('crop-loupe').classList.add('hidden'); };
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+    })();
+
+    function computeHomography(srcPts, dstPts) {
+      const A = [], b = [];
+      for (let i = 0; i < 4; i++) {
+        const x = srcPts[i].x, y = srcPts[i].y, u = dstPts[i].x, v = dstPts[i].y;
+        A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+        A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+      }
+      const n = 8;
+      for (let i = 0; i < n; i++) {
+        let maxRow = i;
+        for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
+        [A[i], A[maxRow]] = [A[maxRow], A[i]]; [b[i], b[maxRow]] = [b[maxRow], b[i]];
+        const pivot = A[i][i] || 1e-10;
+        for (let j = i; j < n; j++) A[i][j] /= pivot;
+        b[i] /= pivot;
+        for (let k = 0; k < n; k++) {
+          if (k === i) continue;
+          const f = A[k][i];
+          for (let j = i; j < n; j++) A[k][j] -= f * A[i][j];
+          b[k] -= f * b[i];
+        }
+      }
+      return [...b, 1];
+    }
+
+    function applyPerspectiveOrRectCrop() {
+      const img = state.crop.img, c = state.crop.corners;
+      if (state.crop.mode === 'rect') {
+        const minX = Math.max(0, Math.round(Math.min(c[0].x, c[2].x)));
+        const minY = Math.max(0, Math.round(Math.min(c[0].y, c[2].y)));
+        const w = Math.max(20, Math.round(Math.abs(c[2].x - c[0].x)));
+        const h = Math.max(20, Math.round(Math.abs(c[2].y - c[0].y)));
+        const out = document.createElement('canvas');
+        out.width = w; out.height = h;
+        out.getContext('2d').drawImage(img, minX, minY, w, h, 0, 0, w, h);
+        return out.toDataURL('image/jpeg', 0.92);
+      }
+
+      let outW = Math.max(50, Math.round(Math.max(Math.hypot(c[1].x - c[0].x, c[1].y - c[0].y), Math.hypot(c[2].x - c[3].x, c[2].y - c[3].y))));
+      let outH = Math.max(50, Math.round(Math.max(Math.hypot(c[3].x - c[0].x, c[3].y - c[0].y), Math.hypot(c[2].x - c[1].x, c[2].y - c[1].y))));
+      const maxDim = 1400;
+      if (outW > maxDim || outH > maxDim) { const r = Math.min(maxDim / outW, maxDim / outH); outW = Math.round(outW * r); outH = Math.round(outH * r); }
+
+      const srcCanvas = document.createElement('canvas');
+      srcCanvas.width = img.width; srcCanvas.height = img.height;
+      const srcCtx = srcCanvas.getContext('2d');
+      srcCtx.drawImage(img, 0, 0);
+      const s = srcCtx.getImageData(0, 0, img.width, img.height).data;
+      const sw = img.width, sh = img.height;
+
+      const H = computeHomography([{ x: 0, y: 0 }, { x: outW - 1, y: 0 }, { x: outW - 1, y: outH - 1 }, { x: 0, y: outH - 1 }], c);
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = outW; outCanvas.height = outH;
+      const outCtx = outCanvas.getContext('2d');
+      const outData = outCtx.createImageData(outW, outH);
+      const d = outData.data;
+
+      for (let y = 0; y < outH; y++) {
+        for (let x = 0; x < outW; x++) {
+          const denom = H[6] * x + H[7] * y + 1;
+          const sx = (H[0] * x + H[1] * y + H[2]) / denom;
+          const sy = (H[3] * x + H[4] * y + H[5]) / denom;
+          const idx = (y * outW + x) * 4;
+          if (sx >= 0 && sx < sw - 1 && sy >= 0 && sy < sh - 1) {
+            const x0 = sx | 0, y0 = sy | 0, fx = sx - x0, fy = sy - y0;
+            const i00 = (y0 * sw + x0) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4;
+            const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+            d[idx]     = s[i00] * w00 + s[i10] * w10 + s[i01] * w01 + s[i11] * w11;
+            d[idx + 1] = s[i00 + 1] * w00 + s[i10 + 1] * w10 + s[i01 + 1] * w01 + s[i11 + 1] * w11;
+            d[idx + 2] = s[i00 + 2] * w00 + s[i10 + 2] * w10 + s[i01 + 2] * w01 + s[i11 + 2] * w11;
+            d[idx + 3] = 255;
+          } else {
+            d[idx] = d[idx + 1] = d[idx + 2] = 255; d[idx + 3] = 255;
+          }
+        }
+      }
+      outCtx.putImageData(outData, 0, 0);
+      return outCanvas.toDataURL('image/jpeg', 0.92);
+    }
+
+    async function openFilterEditor(croppedDataUrl, meta) {
+      showLoading('Preparing filters...');
+      try {
+        const img = await loadImage(croppedDataUrl);
+        state.filter.img = img;
+        state.filter.croppedDataUrl = croppedDataUrl;
+        state.filter.rawDataUrl = meta.rawDataUrl;
+        state.filter.cropMode = meta.cropMode;
+        state.filter.corners = meta.corners;
+        state.filter.pageId = meta.pageId;
+        state.filter.insertToDocId = meta.insertToDocId;
+        state.filter.mode = meta.mode || 'MAGIC';
+        state.filter.intensity = meta.intensity || 3;
+        state.filter.brightness = 0; state.filter.contrast = 0;
+        $('slider-brightness').value = 0; $('val-brightness').textContent = '0';
+        $('slider-contrast').value = 0; $('val-contrast').textContent = '0';
+        showScreen('filter');
+        updateFilterUI();
+        renderFilteredCanvas();
+      } finally { hideLoading(); }
+    }
+
+    function updateFilterUI() {
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        const active = btn.dataset.filter === state.filter.mode;
+        btn.classList.toggle('border-white', active); btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('opacity-100', active); btn.classList.toggle('opacity-75', !active);
+      });
+      document.querySelectorAll('.intensity-swatch').forEach(btn => {
+        const active = parseInt(btn.dataset.intensity, 10) === state.filter.intensity;
+        btn.classList.toggle('border-[#007BFF]', active); btn.classList.toggle('scale-110', active); btn.classList.toggle('border-transparent', !active);
+      });
+    }
+
+    function renderFilteredCanvas() {
+      const img = state.filter.img;
+      if (!img) return;
+      const canvas = $('filter-canvas');
+      canvas.width = img.width; canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+
+      const mode = state.filter.mode, lvl = state.filter.intensity, bAdj = state.filter.brightness, cAdj = state.filter.contrast;
+      if (mode === 'ORIGINAL' && bAdj === 0 && cAdj === 0) return;
+
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+      const contrastFactor = (259 * (cAdj + 255)) / (255 * (259 - cAdj));
+
+      for (let i = 0; i < d.length; i += 4) {
+        let r = d[i], g = d[i + 1], b = d[i + 2];
+        if (mode === 'PHOTO') { const boost = (lvl - 3) * 10; r += boost; g += boost; b += boost; }
+        else if (mode === 'MAGIC') {
+          const gain = 1.15 + lvl * 0.12, bias = -25 + lvl * 12;
+          r = r * gain + bias; g = g * gain + bias; b = b * gain + bias;
+          if (0.299 * r + 0.587 * g + 0.114 * b > 195 - lvl * 6) { r = Math.min(255, r + 35); g = Math.min(255, g + 35); b = Math.min(255, b + 35); }
+        } else if (mode === 'BW2') {
+          const gray = 0.299 * r + 0.587 * g + 0.114 * b, thresh = 110 + lvl * 16;
+          r = g = b = gray > thresh ? 255 : (gray < thresh - 45 ? 0 : (gray - (thresh - 45)) * (255 / 45));
+        } else if (mode === 'COLOR2') {
+          const avg = (r + g + b) / 3, sat = 1.35 + lvl * 0.1;
+          r = avg + (r - avg) * sat + (lvl - 2) * 8; g = avg + (g - avg) * sat + (lvl - 2) * 8; b = avg + (b - avg) * sat + (lvl - 2) * 8;
+        } else if (mode === 'GRAY') {
+          let gray = 0.299 * r + 0.587 * g + 0.114 * b;
+          r = g = b = (gray - 128) * (1.1 + lvl * 0.1) + 128 + (lvl - 3) * 12;
+        }
+        if (cAdj !== 0) { r = contrastFactor * (r - 128) + 128; g = contrastFactor * (g - 128) + 128; b = contrastFactor * (b - 128) + 128; }
+        if (bAdj !== 0) { r += bAdj; g += bAdj; b += bAdj; }
+        d[i] = Math.max(0, Math.min(255, r)); d[i + 1] = Math.max(0, Math.min(255, g)); d[i + 2] = Math.max(0, Math.min(255, b));
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    async function saveFilteredPage() {
+      const finalDataUrl = $('filter-canvas').toDataURL('image/jpeg', 0.9);
+      const f = state.filter;
+      let doc = state.docs.find(d => d.id === f.insertToDocId);
+      if (!doc) {
+        doc = { id: uid(), name: nextDocName(), createdAt: Date.now(), updatedAt: Date.now(), order: 0, pages: [] };
+        state.docs.unshift(doc);
+        await saveDocOrder();
+      }
+      if (f.pageId) {
+        const idx = doc.pages.findIndex(p => p.id === f.pageId);
+        if (idx >= 0) doc.pages[idx] = { ...doc.pages[idx], originalDataUrl: f.rawDataUrl, croppedDataUrl: f.croppedDataUrl, finalDataUrl, cropMode: f.cropMode, corners: f.corners, filter: f.mode, intensity: f.intensity };
+      } else {
+        doc.pages.push({ id: uid(), originalDataUrl: f.rawDataUrl, croppedDataUrl: f.croppedDataUrl, finalDataUrl, cropMode: f.cropMode, corners: f.corners, filter: f.mode, intensity: f.intensity, brightness: f.brightness, contrast: f.contrast });
+      }
+      doc.updatedAt = Date.now();
+      await DB.put(doc);
+      state.currentDocId = doc.id;
+      showScreen('detail');
+      showToast('Page saved!');
+    }
+
+    function openExportPdfModal(doc) {
+      if (!doc || doc.pages.length === 0) return showToast('Document has no pages to export');
+      $('export-filename').value = doc.name;
+      $('modal-export-pdf').classList.remove('hidden');
+      $('btn-export-cancel').onclick = () => $('modal-export-pdf').classList.add('hidden');
+      $('btn-export-confirm').onclick = async () => {
+        $('modal-export-pdf').classList.add('hidden');
+        const filename = ($('export-filename').value.trim() || doc.name).replace(/\.pdf$/i, '') + '.pdf';
+        await generateAndDownloadPdf(doc, filename, parseFloat($('export-quality').value), $('export-pagesize').value);
+      };
+    }
+
+    async function generateAndDownloadPdf(doc, filename, quality, pageSize) {
+      if (!window.jspdf) return showToast('PDF library still loading...');
+      showLoading(`Generating PDF (${doc.pages.length} pages)...`);
+      try {
+        const { jsPDF } = window.jspdf;
+        let pdf = null;
+        for (let i = 0; i < doc.pages.length; i++) {
+          const img = await loadImage(doc.pages[i].finalDataUrl);
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+          c.getContext('2d').drawImage(img, 0, 0);
+          const jpg = c.toDataURL('image/jpeg', quality);
+          if (pageSize === 'a4') {
+            const orientation = img.width > img.height ? 'l' : 'p';
+            if (!pdf) pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4' }); else pdf.addPage('a4', orientation);
+            const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+            const ratio = Math.min((pw - 8) / img.width, (ph - 8) / img.height);
+            const w = img.width * ratio, h = img.height * ratio;
+            pdf.addImage(jpg, 'JPEG', (pw - w) / 2, (ph - h) / 2, w, h, undefined, 'FAST');
+          } else {
+            const w = img.width * 0.264583, h = img.height * 0.264583, orientation = w > h ? 'l' : 'p';
+            if (!pdf) pdf = new jsPDF({ orientation, unit: 'mm', format: [w, h] }); else pdf.addPage([w, h], orientation);
+            pdf.addImage(jpg, 'JPEG', 0, 0, w, h, undefined, 'FAST');
+          }
+        }
+        pdf.save(filename);
+        showToast(`Downloaded ${filename}`);
+      } catch (err) { showToast('Failed to export PDF'); }
+      finally { hideLoading(); }
+    }
+
+    async function handlePdfFileImport(file) {
+      if (!window.pdfjsLib) return showToast('PDF.js not loaded');
+      showLoading('Importing PDF pages...');
+      try {
+        const pdfDoc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        const importedPages = [];
+        for (let i = 1; i <= pdfDoc.numPages; i++) {
+          $('loading-text').textContent = `Rendering PDF page ${i} / ${pdfDoc.numPages}...`;
+          const page = await pdfDoc.getPage(i);
+          const viewport = page.getViewport({ scale: 1.6 });
+          const c = document.createElement('canvas'); c.width = viewport.width; c.height = viewport.height;
+          await page.render({ canvasContext: c.getContext('2d'), viewport }).promise;
+          const dataUrl = c.toDataURL('image/jpeg', 0.9);
+          importedPages.push({ id: uid(), originalDataUrl: dataUrl, croppedDataUrl: dataUrl, finalDataUrl: dataUrl, cropMode: 'perspective', corners: null, filter: 'ORIGINAL', intensity: 3, brightness: 0, contrast: 0 });
+        }
+        if (state.importTarget === 'current' && getCurrentDoc()) {
+          hideLoading();
+          openSmartPasteModal(getCurrentDoc(), importedPages);
+        } else {
+          const newDoc = { id: uid(), name: file.name.replace(/\.pdf$/i, '') || nextDocName(), createdAt: Date.now(), updatedAt: Date.now(), order: 0, pages: importedPages };
+          state.docs.unshift(newDoc); await saveDocOrder();
+          state.currentDocId = newDoc.id; showScreen('detail');
+          showToast(`Imported ${importedPages.length} PDF page(s)!`);
+        }
+      } catch (err) { showToast('Could not read PDF file'); }
+      finally { hideLoading(); }
+    }
+
+    async function handleGalleryFiles(files) {
+      if (!files || files.length === 0) return;
+      const targetDocId = state.importTarget === 'current' ? state.currentDocId : null;
+      if (files.length === 1) {
+        const reader = new FileReader();
+        reader.onload = () => openCropEditor(reader.result, { insertToDocId: targetDocId });
+        reader.readAsDataURL(files[0]);
+        return;
+      }
+      showLoading(`Importing ${files.length} images...`);
+      try {
+        const newPages = [];
+        for (const f of files) {
+          const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+          newPages.push({ id: uid(), originalDataUrl: dataUrl, croppedDataUrl: dataUrl, finalDataUrl: dataUrl, cropMode: 'perspective', corners: null, filter: 'ORIGINAL', intensity: 3, brightness: 0, contrast: 0 });
+        }
+        let doc = targetDocId ? state.docs.find(d => d.id === targetDocId) : null;
+        if (!doc) { doc = { id: uid(), name: nextDocName(), createdAt: Date.now(), updatedAt: Date.now(), order: 0, pages: [] }; state.docs.unshift(doc); await saveDocOrder(); }
+        doc.pages.push(...newPages); doc.updatedAt = Date.now(); await DB.put(doc);
+        state.currentDocId = doc.id; showScreen('detail'); showToast(`Added ${newPages.length} pages!`);
+      } finally { hideLoading(); }
+    }
+
+    function openMergeModal() {
+      if (state.docs.length < 2) return showToast('Need at least 2 documents to merge');
+      const list = $('merge-doc-list');
+      list.innerHTML = state.docs.map(d => `<label class="flex items-center gap-3 p-2.5 rounded-xl bg-[#1a1a1a] border border-[#2d2d2d] cursor-pointer"><input type="checkbox" value="${d.id}" class="merge-chk w-4 h-4 accent-[#007BFF]" /><div class="flex-1 min-w-0"><div class="text-xs font-semibold text-white truncate">${escapeHtml(d.name)}</div><div class="text-[11px] text-gray-400">${d.pages.length} page(s)</div></div></label>`).join('');
+      $('merge-new-name').value = `Merged PDF (${new Date().toLocaleDateString()})`;
+      $('modal-merge').classList.remove('hidden');
+      $('btn-merge-cancel').onclick = () => $('modal-merge').classList.add('hidden');
+      $('btn-merge-confirm').onclick = async () => {
+        const selectedIds = Array.from(list.querySelectorAll('.merge-chk:checked')).map(c => c.value);
+        if (selectedIds.length < 2) return showToast('Select at least 2 documents');
+        const combinedPages = [];
+        selectedIds.forEach(id => { const d = state.docs.find(x => x.id === id); if (d) combinedPages.push(...d.pages.map(clonePage)); });
+        const merged = { id: uid(), name: $('merge-new-name').value.trim() || nextDocName(), createdAt: Date.now(), updatedAt: Date.now(), order: 0, pages: combinedPages };
+        state.docs.unshift(merged); await saveDocOrder();
+        $('modal-merge').classList.add('hidden'); state.currentDocId = merged.id; showScreen('detail');
+        showToast(`Merged ${combinedPages.length} pages into "${merged.name}"!`);
+      };
+    }
+
+    function loadTesseract() {
+      if (window.Tesseract) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload = resolve; s.onerror = reject; document.head.appendChild(s);
+      });
+    }
+
+    function openOcrModal() {
+      $('ocr-output').value = '';
+      $('ocr-status').textContent = 'Select language and tap "Run OCR" to extract text.';
+      $('modal-ocr').classList.remove('hidden');
+    }
+
+    function printPages(pages) { $('print-area').innerHTML = pages.map(p => `<img src="${p.finalDataUrl}" />`).join(''); window.print(); }
+    function downloadJpg(dataUrl, filename) { const a = document.createElement('a'); a.href = dataUrl; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+
+    function bindEvents() {
+      document.addEventListener('click', () => closeAllMenus());
+      $('btn-home-idcopy').onclick = () => openCamera('new', 'id');
+      $('btn-drawer').onclick = (e) => { e.stopPropagation(); updateDrawerStats(); $('drawer-backdrop').classList.remove('hidden'); };
+      $('drawer-close-area').onclick = () => $('drawer-backdrop').classList.add('hidden');
+      $('btn-search-toggle').onclick = () => { $('home-search-bar').classList.toggle('hidden'); if (!$('home-search-bar').classList.contains('hidden')) $('home-search-input').focus(); };
+      $('home-search-input').oninput = (e) => { state.homeSearch = e.target.value; renderHome(); };
+      $('home-search-clear').onclick = () => { state.homeSearch = ''; $('home-search-input').value = ''; renderHome(); };
+      $('btn-home-reorder-done').onclick = () => { state.homeReorderMode = false; renderHome(); };
+      $('btn-home-menu').onclick = (e) => { e.stopPropagation(); const m = $('menu-home'); const w = m.classList.contains('hidden'); closeAllMenus(); if (w) m.classList.remove('hidden'); };
+      $('btn-home-fab').onclick = (e) => { e.stopPropagation(); const fm = $('home-fab-menu'); const open = fm.classList.contains('hidden'); closeAllMenus(); if (open) { fm.classList.remove('hidden'); fm.classList.add('flex'); } };
+      $('btn-clipboard-clear').onclick = () => { state.clipboard = []; updateClipboardBanner(); showToast('Clipboard cleared'); };
+      $('btn-detail-back').onclick = () => { state.detailSelectMode = false; state.selectedPageIds.clear(); showScreen('home'); };
+      $('btn-detail-title').onclick = async () => {
+        const doc = getCurrentDoc(); if (!doc) return;
+        const name = await openDialog({ title: 'Rename Document', showInput: true, defaultValue: doc.name, okText: 'Save' });
+        if (name) { doc.name = name; doc.updatedAt = Date.now(); await DB.put(doc); renderDetail(); showToast('Renamed'); }
+      };
+      $('btn-detail-pdf').onclick = () => openExportPdfModal(getCurrentDoc());
+      $('btn-detail-layout').onclick = () => { state.detailGridMode = !state.detailGridMode; renderDetail(); };
+      $('btn-detail-menu').onclick = (e) => { e.stopPropagation(); const m = $('menu-detail'); const w = m.classList.contains('hidden'); closeAllMenus(); if (w) m.classList.remove('hidden'); };
+      $('btn-detail-fab').onclick = () => $('modal-add-page').classList.remove('hidden');
+      $('btn-sheet-close').onclick = () => $('modal-add-page').classList.add('hidden');
+      $('btn-detail-select-all').onclick = () => {
+        const doc = getCurrentDoc(); if (!doc) return;
+        if (state.selectedPageIds.size === doc.pages.length) state.selectedPageIds.clear();
+        else doc.pages.forEach(p => state.selectedPageIds.add(p.id));
+        renderDetail();
+      };
+      $('btn-detail-select-cancel').onclick = () => { state.detailSelectMode = false; state.selectedPageIds.clear(); renderDetail(); };
+
+      $('btn-viewer-back').onclick = () => showScreen('detail');
+      $('btn-viewer-prev').onclick = () => { state.currentPageIndex--; state.viewerZoom = 1; renderViewer(); };
+      $('btn-viewer-next').onclick = () => { state.currentPageIndex++; state.viewerZoom = 1; renderViewer(); };
+      $('btn-viewer-zoom-in').onclick = () => { state.viewerZoom = Math.min(3, state.viewerZoom + 0.35); renderViewer(); };
+      $('btn-viewer-zoom-out').onclick = () => { state.viewerZoom = Math.max(1, state.viewerZoom - 0.35); renderViewer(); };
+      $('viewer-img').ondblclick = () => { state.viewerZoom = state.viewerZoom > 1 ? 1 : 2; renderViewer(); };
+      $('btn-viewer-menu').onclick = (e) => { e.stopPropagation(); const m = $('menu-viewer'); const w = m.classList.contains('hidden'); closeAllMenus(); if (w) m.classList.remove('hidden'); };
+      $('btn-viewer-delete').onclick = async () => {
+        const doc = getCurrentDoc(); if (!doc) return;
+        const ok = await openDialog({ title: 'Delete Page', message: `Delete Page ${state.currentPageIndex + 1}?`, okText: 'Delete' });
+        if (ok) {
+          doc.pages.splice(state.currentPageIndex, 1); doc.updatedAt = Date.now(); await DB.put(doc);
+          if (doc.pages.length === 0) showScreen('detail'); else renderViewer();
+          showToast('Page deleted');
+        }
+      };
+
+      $('btn-crop-cancel').onclick = () => { if (state.idStudio.active) openCamera(state.idStudio.targetDocId ? 'current' : 'new', 'id'); else showScreen(state.currentDocId ? 'detail' : 'home'); };
+      $('btn-crop-autodetect').onclick = () => {
+        if (!state.crop.img) return;
+        const quad = detectDocumentQuad(state.crop.img, state.crop.img.width, state.crop.img.height, state.idStudio.active ? 'id' : 'a4');
+        if (quad) { state.crop.corners = quad.map(p => ({ x: p.x * state.crop.img.width, y: p.y * state.crop.img.height })); drawCropCanvas(); showToast('AI detected page borders!'); }
+        else showToast('Could not auto-detect — adjust corners manually');
+      };
+      $('btn-mode-perspective').onclick = () => { state.crop.mode = 'perspective'; updateCropModeUI(); };
+      $('btn-mode-rect').onclick = () => { state.crop.mode = 'rect'; updateCropModeUI(); };
+      const resetFullFrame = () => {
+        const img = state.crop.img; if (!img) return;
+        state.crop.corners = [{ x: 0, y: 0 }, { x: img.width, y: 0 }, { x: img.width, y: img.height }, { x: 0, y: img.height }];
+        drawCropCanvas();
+      };
+      $('btn-crop-full').onclick = resetFullFrame;
+      $('btn-crop-full-2').onclick = resetFullFrame;
+
+      const rotateCropSource = async (deg) => {
+        showLoading(`Rotating ${deg}°...`);
+        try {
+          const rotUrl = await rotateDataUrl(state.crop.rawDataUrl, deg);
+          const img = await loadImage(rotUrl);
+          state.crop.img = img; state.crop.rawDataUrl = rotUrl;
+          const padX = img.width * 0.05, padY = img.height * 0.05;
+          state.crop.corners = [{ x: padX, y: padY }, { x: img.width - padX, y: padY }, { x: img.width - padX, y: img.height - padY }, { x: padX, y: img.height - padY }];
+          resizeAndDrawCropCanvas();
+        } finally { hideLoading(); }
+      };
+      $('btn-crop-rot-left').onclick = () => rotateCropSource(-90);
+      $('btn-crop-rot-right').onclick = () => rotateCropSource(90);
+      $('btn-crop-rot-180').onclick = () => rotateCropSource(180);
+
+      $('btn-crop-apply').onclick = () => {
+        showLoading('Cropping document...');
+        setTimeout(async () => {
+          try {
+            const croppedUrl = applyPerspectiveOrRectCrop();
+            if (state.idStudio.active) {
+              if (state.idStudio.step === 'front') {
+                state.idStudio.frontUrl = croppedUrl; state.idStudio.frontImg = await loadImage(croppedUrl);
+                if (state.idStudio.backUrl) { showScreen('idstudio'); showToast('Front side updated!'); }
+                else { state.idStudio.step = 'back'; showToast('Front saved! Now scan Back Side'); openCamera(state.idStudio.targetDocId ? 'current' : 'new', 'id'); }
+              } else {
+                state.idStudio.backUrl = croppedUrl; state.idStudio.backImg = await loadImage(croppedUrl);
+                showScreen('idstudio'); showToast('Both sides ready on A4!');
+              }
+              return;
+            }
+            openFilterEditor(croppedUrl, { rawDataUrl: state.crop.rawDataUrl, cropMode: state.crop.mode, corners: state.crop.corners.map(p => ({ ...p })), pageId: state.crop.pageId, insertToDocId: state.crop.insertToDocId });
+          } finally { hideLoading(); }
+        }, 30);
+      };
+
+      $('btn-filter-back').onclick = () => openCropEditor(state.filter.rawDataUrl, { pageId: state.filter.pageId, insertToDocId: state.filter.insertToDocId, mode: state.filter.cropMode, corners: state.filter.corners });
+      $('btn-filter-save').onclick = saveFilteredPage;
+      $('btn-filter-finetune').onclick = () => $('filter-finetune-panel').classList.toggle('hidden');
+      $('slider-brightness').oninput = (e) => { state.filter.brightness = parseInt(e.target.value, 10); $('val-brightness').textContent = e.target.value; renderFilteredCanvas(); };
+      $('slider-contrast').oninput = (e) => { state.filter.contrast = parseInt(e.target.value, 10); $('val-contrast').textContent = e.target.value; renderFilteredCanvas(); };
+      document.querySelectorAll('.filter-tab').forEach(btn => { btn.onclick = () => { state.filter.mode = btn.dataset.filter; updateFilterUI(); renderFilteredCanvas(); }; });
+      document.querySelectorAll('.intensity-swatch').forEach(btn => { btn.onclick = () => { state.filter.intensity = parseInt(btn.dataset.intensity, 10); updateFilterUI(); renderFilteredCanvas(); }; });
+      const rotateFilterImg = async (deg) => {
+        showLoading(`Rotating ${deg}°...`);
+        try {
+          state.filter.croppedDataUrl = await rotateDataUrl(state.filter.croppedDataUrl, deg);
+          state.filter.rawDataUrl = await rotateDataUrl(state.filter.rawDataUrl, deg);
+          state.filter.img = await loadImage(state.filter.croppedDataUrl);
+          renderFilteredCanvas();
+        } finally { hideLoading(); }
+      };
+      $('btn-filter-rot90').onclick = () => rotateFilterImg(90);
+      $('btn-filter-rot180').onclick = () => rotateFilterImg(180);
+
+      $('btn-camera-close').onclick = () => { state.idStudio.active = false; showScreen(state.importTarget === 'current' ? 'detail' : 'home'); };
+      $('btn-cam-mode-a4').onclick = () => { state.camera.mode = 'a4'; state.idStudio.active = false; state.camera.steadyStartTs = 0; updateCameraModeUI(); };
+      $('btn-cam-mode-id').onclick = () => { state.camera.mode = 'id'; state.idStudio.active = true; if (!state.idStudio.frontUrl) state.idStudio.step = 'front'; state.idStudio.targetDocId = state.importTarget === 'current' ? state.currentDocId : null; state.camera.steadyStartTs = 0; updateCameraModeUI(); };
+      $('btn-cap-manual').onclick = () => { state.camera.autoCapture = false; state.camera.steadyStartTs = 0; updateCameraModeUI(); };
+      $('btn-cap-auto').onclick = () => { state.camera.autoCapture = true; state.camera.steadyStartTs = 0; updateCameraModeUI(); };
+      $('btn-camera-autocrop').onclick = () => { state.camera.autoSkipCrop = !state.camera.autoSkipCrop; updateCameraModeUI(); };
+      $('btn-camera-torch').onclick = async () => {
+        const track = state.cameraStream?.getVideoTracks?.()[0];
+        if (!track) return showToast('Camera not active');
+        try {
+          state.camera.torchOn = !state.camera.torchOn;
+          await track.applyConstraints({ advanced: [{ torch: state.camera.torchOn }] });
+          $('icon-torch-off').classList.toggle('hidden', state.camera.torchOn);
+          $('icon-torch-on').classList.toggle('hidden', !state.camera.torchOn);
+        } catch (err) { state.camera.torchOn = false; showToast('Flash/Torch not supported on this device'); }
+      };
+      $('btn-camera-shutter').onclick = () => triggerCameraCapture();
+      $('btn-camera-upload').onclick = () => $('input-camera-native').click();
+      $('btn-camera-native').onclick = () => $('input-camera-native').click();
+
+      $('btn-id-back').onclick = () => { state.idStudio.active = false; showScreen(state.idStudio.targetDocId ? 'detail' : 'home'); };
+      $('btn-id-save').onclick = saveIdA4ToDocument;
+      $('btn-id-print').onclick = () => printPages([{ finalDataUrl: $('id-a4-canvas').toDataURL('image/jpeg', 0.92) }]);
+      $('btn-id-layout-tb').onclick = () => { state.idStudio.layout = 'tb'; $('btn-id-layout-tb').className = 'flex-1 py-1.5 rounded bg-[#007BFF] text-white'; $('btn-id-layout-lr').className = 'flex-1 py-1.5 rounded text-gray-400'; renderIdA4Canvas(); };
+      $('btn-id-layout-lr').onclick = () => { state.idStudio.layout = 'lr'; $('btn-id-layout-lr').className = 'flex-1 py-1.5 rounded bg-[#007BFF] text-white'; $('btn-id-layout-tb').className = 'flex-1 py-1.5 rounded text-gray-400'; renderIdA4Canvas(); };
+      $('chk-id-border').onchange = (e) => { state.idStudio.border = e.target.checked; renderIdA4Canvas(); };
+      $('slider-id-size').oninput = (e) => { state.idStudio.sizePct = parseInt(e.target.value, 10); $('val-id-size').textContent = e.target.value + '%'; renderIdA4Canvas(); };
+      $('slider-id-gap').oninput = (e) => { state.idStudio.gap = parseInt(e.target.value, 10); $('val-id-gap').textContent = e.target.value; renderIdA4Canvas(); };
+      $('slider-id-top').oninput = (e) => { state.idStudio.topMargin = parseInt(e.target.value, 10); $('val-id-top').textContent = e.target.value; renderIdA4Canvas(); };
+      document.querySelectorAll('.id-filter-btn').forEach(btn => {
+        btn.onclick = () => {
+          state.idStudio.filter = btn.dataset.idFilter;
+          document.querySelectorAll('.id-filter-btn').forEach(b => { b.className = `id-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold ${b.dataset.idFilter === state.idStudio.filter ? 'bg-[#007BFF] text-white' : 'bg-[#222] text-gray-300'}`; });
+          renderIdA4Canvas();
+        };
+      });
+      $('btn-id-rot-front').onclick = async () => { if (!state.idStudio.frontUrl) return; state.idStudio.frontUrl = await rotateDataUrl(state.idStudio.frontUrl, 90); state.idStudio.frontImg = await loadImage(state.idStudio.frontUrl); renderIdA4Canvas(); };
+      $('btn-id-rot-back').onclick = async () => { if (!state.idStudio.backUrl) return; state.idStudio.backUrl = await rotateDataUrl(state.idStudio.backUrl, 90); state.idStudio.backImg = await loadImage(state.idStudio.backUrl); renderIdA4Canvas(); };
+      $('btn-id-retake-front').onclick = () => { state.idStudio.active = true; state.idStudio.step = 'front'; openCamera(state.idStudio.targetDocId ? 'current' : 'new', 'id'); };
+      $('btn-id-retake-back').onclick = () => { state.idStudio.active = true; state.idStudio.step = 'back'; openCamera(state.idStudio.targetDocId ? 'current' : 'new', 'id'); };
+
+      $('btn-ocr-close').onclick = () => $('modal-ocr').classList.add('hidden');
+      $('btn-ocr-copy').onclick = () => { $('ocr-output').select(); document.execCommand('copy'); showToast('Text copied to clipboard'); };
+      $('btn-ocr-run').onclick = async () => {
+        const doc = getCurrentDoc(), page = doc?.pages[state.currentPageIndex];
+        if (!page) return;
+        $('ocr-status').textContent = 'Loading OCR engine...';
+        try {
+          await loadTesseract();
+          const res = await Tesseract.recognize(page.finalDataUrl, $('ocr-lang').value, { logger: (m) => { if (m.status) $('ocr-status').textContent = `${m.status} (${Math.round((m.progress || 0) * 100)}%)`; } });
+          $('ocr-output').value = res.data.text || '(No text detected)';
+          $('ocr-status').textContent = 'OCR complete!';
+        } catch (err) { $('ocr-status').textContent = 'OCR failed. Check internet connection.'; }
+      };
+
+      $('input-gallery').onchange = (e) => { handleGalleryFiles(e.target.files); e.target.value = ''; };
+      $('input-camera-native').onchange = (e) => { handleGalleryFiles(e.target.files); e.target.value = ''; };
+      $('input-pdf').onchange = (e) => { if (e.target.files[0]) handlePdfFileImport(e.target.files[0]); e.target.value = ''; };
+
+      document.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const act = btn.dataset.action;
+          closeAllMenus(); $('modal-add-page').classList.add('hidden'); $('drawer-backdrop').classList.add('hidden');
+          const doc = getCurrentDoc();
+
+          if (act === 'home-import-gallery') { state.importTarget = 'new'; $('input-gallery').click(); }
+          else if (act === 'home-open-pdf') { state.importTarget = 'new'; $('input-pdf').click(); }
+          else if (act === 'home-camera') openCamera('new', 'a4');
+          else if (act === 'home-id-copy') openCamera('new', 'id');
+          else if (act === 'home-merge-docs' || act === 'drawer-merge') openMergeModal();
+          else if (act === 'home-toggle-reorder') { state.homeReorderMode = !state.homeReorderMode; renderHome(); }
+          else if (act === 'home-paste-new') {
+            if (state.clipboard.length === 0) return showToast('Clipboard is empty');
+            const newDoc = { id: uid(), name: nextDocName(), createdAt: Date.now(), updatedAt: Date.now(), order: 0, pages: state.clipboard.map(clonePage) };
+            state.docs.unshift(newDoc); await saveDocOrder(); state.currentDocId = newDoc.id; showScreen('detail');
+            showToast(`Created "${newDoc.name}" with ${newDoc.pages.length} pasted page(s)`);
+          }
+          else if (act === 'drawer-load-samples') { await seedSampleDocs(); renderHome(); showToast('Sample documents loaded'); }
+          else if (act === 'drawer-clear-all') {
+            const ok = await openDialog({ title: 'Clear All', message: 'Delete all saved documents permanently?', okText: 'Clear All' });
+            if (ok) { await DB.clear(); state.docs = []; renderHome(); showToast('All documents cleared'); }
+          }
+          else if (act === 'detail-import-gallery' || act === 'sheet-gallery') { state.importTarget = 'current'; $('input-gallery').click(); }
+          else if (act === 'detail-open-pdf' || act === 'sheet-pdf') { state.importTarget = 'current'; $('input-pdf').click(); }
+          else if (act === 'sheet-camera') openCamera('current', 'a4');
+          else if (act === 'sheet-idcopy') openCamera('current', 'id');
+          else if (act === 'detail-save-gallery' && doc) { doc.pages.forEach((p, i) => downloadJpg(p.finalDataUrl, `${doc.name}_page_${i + 1}.jpg`)); showToast(`Downloading ${doc.pages.length} JPG image(s)`); }
+          else if (act === 'detail-rename' && doc) $('btn-detail-title').click();
+          else if (act === 'detail-export-pdf' && doc) openExportPdfModal(doc);
+          else if (act === 'detail-copy' && doc) { state.clipboard = doc.pages.map(clonePage); updateClipboardBanner(); showToast(`Copied all ${state.clipboard.length} page(s)`); }
+          else if ((act === 'detail-paste' || act === 'sheet-paste') && doc) { if (state.clipboard.length === 0) return showToast('Clipboard is empty!'); openSmartPasteModal(doc, state.clipboard.map(clonePage)); }
+          else if (act === 'detail-print' && doc) printPages(doc.pages);
+          else if (act === 'detail-select-mode') { state.detailSelectMode = !state.detailSelectMode; state.selectedPageIds.clear(); renderDetail(); }
+          else if (act.startsWith('sel-') && doc) {
+            const selPages = doc.pages.filter(p => state.selectedPageIds.has(p.id));
+            if (selPages.length === 0) return showToast('Select at least 1 page');
+            if (act === 'sel-copy') { state.clipboard = selPages.map(clonePage); updateClipboardBanner(); showToast(`Copied ${selPages.length} selected page(s)`); }
+            else if (act === 'sel-rot90' || act === 'sel-rot180') {
+              const deg = act === 'sel-rot90' ? 90 : 180; showLoading(`Rotating ${selPages.length} page(s)...`);
+              for (const p of selPages) { p.finalDataUrl = await rotateDataUrl(p.finalDataUrl, deg); p.croppedDataUrl = await rotateDataUrl(p.croppedDataUrl, deg); p.originalDataUrl = await rotateDataUrl(p.originalDataUrl, deg); }
+              doc.updatedAt = Date.now(); await DB.put(doc); hideLoading(); renderDetail(); showToast(`Rotated ${selPages.length} page(s) by ${deg}°`);
+            } else if (act === 'sel-extract') {
+              const newDoc = { id: uid(), name: `${doc.name} (Extracted)`, createdAt: Date.now(), updatedAt: Date.now(), order: 0, pages: selPages.map(clonePage) };
+              state.docs.unshift(newDoc); await saveDocOrder(); state.detailSelectMode = false; state.selectedPageIds.clear(); state.currentDocId = newDoc.id; showScreen('detail');
+              showToast(`Extracted ${selPages.length} page(s) to new PDF`);
+            } else if (act === 'sel-delete') {
+              const ok = await openDialog({ title: 'Delete Selected', message: `Delete ${selPages.length} selected page(s)?`, okText: 'Delete' });
+              if (ok) { doc.pages = doc.pages.filter(p => !state.selectedPageIds.has(p.id)); doc.updatedAt = Date.now(); await DB.put(doc); state.selectedPageIds.clear(); renderDetail(); showToast('Selected pages deleted'); }
+            }
+          }
+          else if (act.startsWith('viewer-') && doc) {
+            const p = doc.pages[state.currentPageIndex]; if (!p) return;
+            if (act === 'viewer-ocr') openOcrModal();
+            else if (act === 'viewer-crop') openCropForExistingPage(doc, state.currentPageIndex);
+            else if (act === 'viewer-filter') openFilterEditor(p.croppedDataUrl || p.finalDataUrl, { rawDataUrl: p.originalDataUrl || p.finalDataUrl, cropMode: p.cropMode, corners: p.corners, pageId: p.id, insertToDocId: doc.id, mode: p.filter, intensity: p.intensity });
+            else if (act === 'viewer-export-pdf') openExportPdfModal(doc);
+            else if (act === 'viewer-save-jpg') { downloadJpg(p.finalDataUrl, `${doc.name}_page_${state.currentPageIndex + 1}.jpg`); showToast('Saved JPG'); }
+            else if (act === 'viewer-copy') { state.clipboard = [clonePage(p)]; updateClipboardBanner(); showToast(`Page ${state.currentPageIndex + 1} copied`); }
+            else if (act === 'viewer-paste') { if (state.clipboard.length === 0) return showToast('Clipboard is empty'); openSmartPasteModal(doc, state.clipboard.map(clonePage), state.currentPageIndex); }
+            else if (act === 'viewer-print') printPages([p]);
+            else if (act === 'viewer-rot90r') rotatePageInDoc(doc, state.currentPageIndex, 90);
+            else if (act === 'viewer-rot90l') rotatePageInDoc(doc, state.currentPageIndex, -90);
+            else if (act === 'viewer-rot180') rotatePageInDoc(doc, state.currentPageIndex, 180);
+          }
+        });
+      });
+
+      window.addEventListener('resize', () => { if (state.currentScreen === 'crop') resizeAndDrawCropCanvas(); });
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      bindEvents();
+      await DB.init();
+      state.docs = await DB.getAll();
+      if (state.docs.length === 0) await seedSampleDocs();
+      showScreen('home');
+    });
+  </script>
+</body>
+</html>
